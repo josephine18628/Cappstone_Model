@@ -41,16 +41,18 @@ $(function () {
     }
 
     const btn = document.getElementById("scrollToTopBtn");
-    btn.addEventListener("click", scrollToTop);
+    if (btn) {
+        btn.addEventListener("click", scrollToTop);
 
-    window.onscroll = function () {
-        const btn = document.getElementById("scrollToTopBtn");
-        if (document.documentElement.scrollTop > 100 || document.body.scrollTop > 100) {
-            btn.style.display = "flex";
-        } else {
-            btn.style.display = "none";
-        }
-    };
+        window.onscroll = function () {
+            const btn = document.getElementById("scrollToTopBtn");
+            if (document.documentElement.scrollTop > 100 || document.body.scrollTop > 100) {
+                btn.style.display = "flex";
+            } else {
+                btn.style.display = "none";
+            }
+        };
+    }
 
 
     // Aos
@@ -73,13 +75,13 @@ $(function () {
             const sectionTop = current.offsetTop - 100;
             sectionId = current.getAttribute("id");
 
-            if (
-                scrollY > sectionTop &&
-                scrollY <= sectionTop + sectionHeight
-            ) {
-                document.querySelector(".navbar-collapse a[href*=" + sectionId + "]").classList.add("active");
-            } else {
-                document.querySelector(".navbar-collapse a[href*=" + sectionId + "]").classList.remove("active");
+            const link = document.querySelector(".navbar-collapse a[href*=" + sectionId + "]");
+            if (link) {
+                if (scrollY > sectionTop && scrollY <= sectionTop + sectionHeight) {
+                    link.classList.add("active");
+                } else {
+                    link.classList.remove("active");
+                }
             }
         });
     }
