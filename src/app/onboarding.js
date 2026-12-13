@@ -102,13 +102,14 @@
     })));
     countrySelect.addEventListener("change", function () { state.country = countrySelect.value || null; search(); });
     var query = el("input", { type: "search", placeholder: "Start typing your school's name", autocomplete: "off", "aria-label": "School", maxlength: "150" });
+    var searchBox = el("span", { class: "input" }, [query]);
     var results = el("div", { class: "school-results", role: "listbox", "aria-label": "Schools" });
     var picked = el("div", { class: "school-picked" });
     var timer = null;
 
     function showPicked() {
       picked.replaceChildren();
-      query.parentNode.hidden = Boolean(state.school);
+      searchBox.hidden = Boolean(state.school);
       if (!state.school) { picked.hidden = true; return; }
       picked.hidden = false;
       picked.append(el("span", {}, [el("b", { text: state.school.name }), el("small", { text: state.school.country || "" })]),
@@ -150,7 +151,7 @@
     return [
       el("h1", { text: staff ? "Where do you work?" : "Where do you study?" }),
       field("Country", el("span", { class: "input select" }, [countrySelect])),
-      field(staff ? "University or institution" : "School", el("div", { class: "school-search" }, [el("span", { class: "input" }, [query]), results, picked])),
+      field(staff ? "University or institution" : "School", el("div", { class: "school-search" }, [searchBox, results, picked])),
       field(staff ? "Department" : "Programme or major", textInput(state.programme, staff ? "e.g. Computer Science & Information Systems" : "e.g. B.Sc. Computer Science", function (v) { state.programme = v; })),
       staff || state.role === "other" ? null : el("div", { class: "field-row" }, [field("Level", el("span", { class: "input select" }, [levels])), field("Graduating", el("span", { class: "input select" }, [years]))]),
     ];
