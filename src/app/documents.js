@@ -83,7 +83,7 @@
     fileSection.append(el("h2", { class: "section-title", text: "Files" }));
     data.files.forEach(function (f) {
       var url = "/api/files/" + encodeURIComponent(f.id);
-      var meta = [f.kind === "pdf" ? "PDF" : "Word", size(f.size), f.projectTitle ? "In " + f.projectTitle : "Private", f.role === "owner" ? null : "Uploaded by " + f.ownerName, when(f.createdAt)].filter(Boolean).join(" · ");
+      var meta = [f.kind === "pdf" ? "PDF" : "Word", size(f.size), f.projectTitle ? "In " + f.projectTitle : "Private", f.role === "owner" ? null : "Uploaded by " + f.ownerName, (f.updatedAt > f.createdAt ? "Edited " : "") + when(f.updatedAt || f.createdAt)].filter(Boolean).join(" · ");
       var actions = [el("a", { class: "icon-btn", href: url + "?download=1", "aria-label": "Download " + f.name, title: "Download", html: K.icon("download") })];
       if (f.role === "owner") {
         actions.push(el("button", { class: "icon-btn", type: "button", "aria-label": "Delete " + f.name, title: "Delete", html: K.icon("trash"), onclick: function () {
@@ -100,7 +100,7 @@
       }
       var row = el("div", { class: "doc-row" }, [
         el("span", { class: "doc-icon file-" + f.kind, html: K.icon(f.kind === "pdf" ? "pdf" : "doc") }),
-        el("a", { class: "doc-text", href: f.kind === "pdf" ? url : url + "?download=1", target: f.kind === "pdf" ? "_blank" : null, rel: "noopener" }, [el("b", { text: f.name }), el("span", { class: "muted", text: meta })]),
+        el("a", { class: "doc-text", href: "/file?id=" + encodeURIComponent(f.id) }, [el("b", { text: f.name }), el("span", { class: "muted", text: meta })]),
         el("span", { class: "card-actions" }, actions),
       ]);
       fileSection.append(row);

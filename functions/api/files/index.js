@@ -14,7 +14,7 @@ export async function onRequestGet({ env, data }) {
        WHERE pm.project_id = f.project_id AND pm.email = ?2))
      ORDER BY f.created_at DESC`
   ).bind(me.id, me.email).all();
-  return json({ files: results.map((f) => shapeFile(f, { role: f.owner_id === me.id ? "owner" : "viewer", ownerName: f.owner_name, projectTitle: f.project_title })) });
+  return json({ files: results.map((f) => shapeFile(f, { role: f.owner_id === me.id ? "owner" : "editor", ownerName: f.owner_name, projectTitle: f.project_title })) });
 }
 
 // Upload one PDF or .docx (multipart field "file", optional "projectId")

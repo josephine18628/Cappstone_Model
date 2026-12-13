@@ -33,7 +33,9 @@
     "/doc",
     "/doc.html",
     "/doc-print",
-    "/doc-print.html"
+    "/doc-print.html",
+    "/file",
+    "/file.html"
   ],
   "exclude": []
 }

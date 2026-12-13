@@ -69,9 +69,9 @@
   function buildSidebar(active) {
     var groups = NAV.map(function (group) {
       var items = group.items.map(function (item) {
-        if (!item.href) return '<a class="nav-item" aria-disabled="true">' + icon(item.icon) + item.label + '<span class="soon">Soon</span></a>';
+        if (!item.href) return '<a class="nav-item" aria-disabled="true" title="' + item.label + ' (soon)">' + icon(item.icon) + '<span class="nav-label">' + item.label + '</span><span class="soon">Soon</span></a>';
         var on = item.page === active;
-        return '<a class="nav-item' + (on ? " active" : "") + '" href="' + item.href + '"' + (on ? ' aria-current="page"' : "") + ">" + icon(item.icon) + item.label + "</a>";
+        return '<a class="nav-item' + (on ? " active" : "") + '" href="' + item.href + '" title="' + item.label + '"' + (on ? ' aria-current="page"' : "") + ">" + icon(item.icon) + '<span class="nav-label">' + item.label + "</span></a>";
       }).join("");
       return '<nav class="nav-group"><span class="nav-title">' + group.title + "</span>" + items + "</nav>";
     }).join("");
@@ -79,8 +79,9 @@
     aside.className = "sidebar";
     aside.id = "sidebar";
     aside.innerHTML =
-      '<a class="logo" href="/dashboard"><img src="/assets/images/logos/favicon.svg" alt="">Kowari</a>' + groups +
-      '<nav class="nav-group sidebar-foot"><a class="nav-item" href="/contact.html">' + icon("help") + 'Help &amp; support</a><a class="nav-item' + (active === "settings" ? ' active" aria-current="page' : "") + '" href="/settings">' + icon("gear") + "Settings</a></nav>";
+      '<div class="sidebar-head"><a class="logo" href="/dashboard"><img src="/assets/images/logos/favicon.svg" alt=""><span class="nav-label">Kowari</span></a>' +
+      '<button class="sidebar-toggle" type="button" aria-label="Collapse sidebar" title="Collapse sidebar">' + icon("left") + "</button></div>" + groups +
+      '<nav class="nav-group sidebar-foot"><a class="nav-item" href="/contact.html" title="Help &amp; support">' + icon("help") + '<span class="nav-label">Help &amp; support</span></a><a class="nav-item' + (active === "settings" ? ' active" aria-current="page' : "") + '" href="/settings" title="Settings">' + icon("gear") + '<span class="nav-label">Settings</span></a></nav>';
     return aside;
   }
 
@@ -224,6 +225,17 @@
       avatar.setAttribute("aria-expanded", String(dropdown.classList.toggle("open")));
     });
     var sidebar = document.getElementById("sidebar");
+    // Pages with data-sidebar="collapsed" (an open document) start as a narrow icon rail
+    var toggle = sidebar.querySelector(".sidebar-toggle");
+    function setCollapsed(collapsed) {
+      app.classList.toggle("sidebar-collapsed", collapsed);
+      var label = collapsed ? "Expand sidebar" : "Collapse sidebar";
+      toggle.setAttribute("aria-label", label);
+      toggle.title = label;
+      toggle.setAttribute("aria-expanded", String(!collapsed));
+    }
+    setCollapsed(app.getAttribute("data-sidebar") === "collapsed");
+    toggle.addEventListener("click", function () { setCollapsed(!app.classList.contains("sidebar-collapsed")); });
     main.querySelector(".menu-btn").addEventListener("click", function (event) {
       event.stopPropagation();
       sidebar.classList.toggle("open");

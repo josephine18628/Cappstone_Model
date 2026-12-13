@@ -2,7 +2,7 @@
 // Only runs on the paths listed in src/_routes.json.
 import { json, getSessionUser } from "../lib/auth.js";
 
-const APP_PAGES = ["/dashboard", "/research", "/paper", "/reader", "/library", "/datasets", "/dataset", "/team", "/projects", "/milestones", "/settings", "/documents", "/doc", "/doc-print"];
+const APP_PAGES = ["/dashboard", "/research", "/paper", "/reader", "/library", "/datasets", "/dataset", "/team", "/projects", "/milestones", "/settings", "/documents", "/doc", "/doc-print", "/file"];
 const PROTECTED = new Set(APP_PAGES.flatMap((p) => [p, `${p}.html`]));
 // API routes that need a signed-in user; handlers read it from data.user
 const PRIVATE_API = ["/api/papers/", "/api/datasets/", "/api/library/", "/api/library", "/api/team", "/api/projects", "/api/milestones", "/api/account", "/api/documents", "/api/files"];

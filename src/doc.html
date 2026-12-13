@@ -9,32 +9,47 @@
   <link rel="stylesheet" href="/app/app.css">
 </head>
 <body>
-  <div class="app loading" data-page="documents" data-title="Document">
+  <div class="app loading" data-page="documents" data-title="Document" data-sidebar="collapsed">
     <div class="main">
-      <main class="canvas doc-page">
-        <header class="doc-bar">
-          <a class="icon-btn" href="/documents" aria-label="Back to documents"><svg class="i"><use href="#i-left"/></svg></a>
-          <input class="doc-title" type="text" maxlength="200" placeholder="Untitled" aria-label="Document title">
-          <span class="doc-status" aria-live="polite">Connecting…</span>
-          <span class="spacer"></span>
+      <main class="canvas doc-page xd">
+        <header class="xd-head">
+          <a class="xd-icon" href="/documents" aria-label="Back to documents" data-icon="back"></a>
+          <div class="xd-titles">
+            <input class="doc-title" type="text" maxlength="200" placeholder="Untitled" aria-label="Document title">
+            <span class="doc-status" aria-live="polite">Connecting…</span>
+          </div>
           <div class="peers" aria-label="People in this document"></div>
-          <button class="btn btn-ghost btn-sm" type="button" data-toggle="outline" aria-pressed="true"><svg class="i"><use href="#i-menu"/></svg>Outline</button>
-          <button class="btn btn-ghost btn-sm" type="button" data-toggle="history" aria-pressed="false"><svg class="i"><use href="#i-cal"/></svg>History</button>
-          <a class="btn btn-accent btn-sm" data-export target="_blank" rel="noopener"><svg class="i"><use href="#i-download"/></svg>PDF</a>
+          <button class="xd-btn" type="button" data-toggle="history" aria-pressed="false"><span data-icon="history"></span>History</button>
+          <a class="xd-btn primary" data-export target="_blank" rel="noopener"><span data-icon="pdf"></span>Export PDF</a>
         </header>
-        <div class="doc-toolbar" role="toolbar" aria-label="Formatting"></div>
-        <div class="doc-layout">
-          <aside class="doc-outline" aria-label="Outline">
-            <p class="outline-title">Outline</p>
-            <nav class="outline-list"></nav>
-            <p class="outline-words muted small"></p>
+        <div class="xd-bar" role="toolbar" aria-label="View">
+          <button class="xd-icon" type="button" data-toggle="rail" aria-pressed="true" title="Pages and outline" aria-label="Pages and outline" data-icon="pages"></button>
+          <span class="xd-pageinfo">Page <b data-page-now>1</b> of <span data-page-count>1</span></span>
+          <span class="xd-spacer"></span>
+          <button class="xd-icon" type="button" data-action="theme" aria-pressed="false" title="Night page" aria-label="Night page" data-icon="moon"></button>
+          <button class="xd-icon" type="button" data-toggle="comments" aria-pressed="false" title="Comments" aria-label="Comments" data-icon="comment"></button>
+          <button class="xd-icon" type="button" data-action="readonly" aria-pressed="false" title="Read-only" aria-label="Read-only" data-icon="readonly"></button>
+          <span class="xd-sep"></span>
+          <label class="xd-icon" title="Import a Word file (.docx)" aria-label="Import a Word file"><span data-icon="upload"></span><input type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden data-import></label>
+          <button class="xd-icon" type="button" data-action="docx" title="Download as Word (.docx)" aria-label="Download as Word" data-icon="download"></button>
+        </div>
+        <div class="xd-bar xd-tools" role="toolbar" aria-label="Formatting"></div>
+        <div class="xd-body">
+          <aside class="xd-rail" aria-label="Pages and outline">
+            <div class="xd-tabs" role="tablist">
+              <button type="button" role="tab" aria-selected="true" data-tab="pages">Pages</button>
+              <button type="button" role="tab" aria-selected="false" data-tab="outline">Outline</button>
+            </div>
+            <div class="xd-thumbs" data-panel="pages"></div>
+            <nav class="outline-list" data-panel="outline" hidden></nav>
+            <p class="outline-words"></p>
           </aside>
           <div class="doc-scroll">
             <div class="doc-paper"><div class="doc-editor"></div></div>
           </div>
-          <aside class="doc-history" hidden aria-label="History">
-            <div class="history-head"><b>History</b><button class="btn btn-ghost btn-sm" type="button" data-save-version>Save version</button></div>
-            <div class="history-body"><p class="muted small">Loading…</p></div>
+          <aside class="xd-side" hidden aria-label="Side panel">
+            <div class="history-head"><b data-side-title>History</b><span class="xd-spacer"></span><button class="xd-btn sm" type="button" data-save-version>Save version</button><button class="xd-icon" type="button" data-close-side aria-label="Close" data-icon="close"></button></div>
+            <div class="side-body"><p class="muted small">Loading…</p></div>
           </aside>
         </div>
       </main>

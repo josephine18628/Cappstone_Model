@@ -5,7 +5,7 @@
 //  - automatic numbering of chapters/sections (1, 1.1, 1.1.1) and of figure/table captions
 //  - self-updating Table of Contents / List of Figures / List of Tables blocks whose entries link to the section
 //  - page breaks, a "/" command menu, and an HTML renderer used for PDF export (with page numbers via Paged.js)
-import { Editor, Extension, Node, mergeAttributes } from "@tiptap/core";
+import { Editor, Extension, Mark, Node, mergeAttributes } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { Placeholder } from "@tiptap/extensions";
 import TextAlign from "@tiptap/extension-text-align";
@@ -14,6 +14,10 @@ import Image from "@tiptap/extension-image";
 import { Table, TableRow, TableHeader, TableCell } from "@tiptap/extension-table";
 import Collaboration from "@tiptap/extension-collaboration";
 import CollaborationCaret from "@tiptap/extension-collaboration-caret";
+import { TextStyle, Color, FontFamily, FontSize, LineHeight } from "@tiptap/extension-text-style";
+import Subscript from "@tiptap/extension-subscript";
+import Superscript from "@tiptap/extension-superscript";
+import * as L from "lucide";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import * as Y from "yjs";
@@ -21,6 +25,29 @@ import YProvider from "y-partyserver/provider";
 import { ASHESI_TEMPLATE } from "./templates.js";
 
 export { Y };
+
+// Word import/export are large and rarely used, so they load on demand
+export const exportDocx = async (state) => (await import("./docx-export.js")).exportDocx(state);
+
+// Icons (Lucide, the set the Extend editors use), returned as SVG elements
+const ICON_SET = {
+  undo: L.Undo2, redo: L.Redo2, bold: L.Bold, italic: L.Italic, underline: L.Underline, strike: L.Strikethrough,
+  sup: L.Superscript, sub: L.Subscript, color: L.Baseline, highlight: L.Highlighter, link: L.Link,
+  left: L.AlignLeft, center: L.AlignCenter, right: L.AlignRight, justify: L.AlignJustify,
+  bullets: L.List, numbers: L.ListOrdered, quote: L.TextQuote, table: L.Table, image: L.Image, toc: L.ListTree,
+  pagebreak: L.SeparatorHorizontal, moon: L.Moon, sun: L.Sun, comment: L.MessageSquare, addComment: L.MessageSquarePlus,
+  readonly: L.PencilOff, upload: L.Upload, download: L.Download, pages: L.PanelLeft, plus: L.Plus, minus: L.Minus,
+  history: L.History, pdf: L.FileDown, back: L.ArrowLeft, check: L.Check, close: L.X, numbering: L.Hash,
+  caption: L.Captions, chevron: L.ChevronDown, trash: L.Trash2, reply: L.CornerDownRight, users: L.Users,
+};
+export function icon(name, size = 16) {
+  const svg = L.createElement(ICON_SET[name] || L.X);
+  svg.setAttribute("width", size);
+  svg.setAttribute("height", size);
+  svg.setAttribute("aria-hidden", "true");
+  svg.classList.add("lucide");
+  return svg;
+}
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
@@ -171,6 +198,20 @@ function NumberingExtension(getMode, onOutline) {
     },
   });
 }
+
+// ---------- Comments: a mark on the text; the threads live in the shared "comments" map ----------
+const CommentMark = Mark.create({
+  name: "comment",
+  inclusive: false,
+  excludes: "",
+  addAttributes: () => ({
+    id: { default: null, parseHTML: (el) => el.getAttribute("data-comment"), renderHTML: (a) => (a.id ? { "data-comment": a.id } : {}) },
+  }),
+  parseHTML: () => [{ tag: "span[data-comment]" }],
+  renderHTML: ({ HTMLAttributes }) => ["span", mergeAttributes(HTMLAttributes, { class: "comment-mark" }), 0],
+});
+
+const TEXT_STYLE = [TextStyle, Color, FontFamily, FontSize, LineHeight, Subscript, Superscript, CommentMark];
 
 // ---------- Blocks: page break, table of contents, list of figures/tables ----------
 const PageBreak = Node.create({
@@ -430,8 +471,9 @@ export function mountEditor({ element, docId, user, template, onStatus, onOutlin
         showOnlyCurrent: true,
       }),
       TextAlign.configure({ types: ["heading", "paragraph"] }),
-      Highlight,
-      Image.configure({ inline: false }),
+      Highlight.configure({ multicolor: true }),
+      ...TEXT_STYLE,
+      Image.configure({ inline: false, allowBase64: true }),
       Table.configure({ resizable: false }),
       TableRow,
       TableHeader,
@@ -485,13 +527,72 @@ export function mountEditor({ element, docId, user, template, onStatus, onOutlin
   awareness.setLocalStateField("user", { name: user.name, color: colorFor(user.id), id: user.id, avatar: user.avatar });
   awareness.on("change", peers);
 
+  // Comment threads, shared with everyone in the document
+  const comments = ydoc.getMap("comments");
+  const markRanges = (id) => {
+    const ranges = [];
+    editor.state.doc.descendants((node, pos) => {
+      if (node.isText && node.marks.some((m) => m.type.name === "comment" && m.attrs.id === id)) ranges.push([pos, pos + node.nodeSize]);
+    });
+    return ranges;
+  };
+  const removeMark = (id) => {
+    const type = editor.schema.marks.comment;
+    const tr = editor.state.tr;
+    for (const [from, to] of markRanges(id)) tr.removeMark(from, to, type.create({ id }));
+    if (tr.docChanged) editor.view.dispatch(tr);
+  };
+  const commentApi = {
+    map: comments,
+    list: () => [...comments.values()].sort((a, b) => a.at - b.at),
+    add(text) {
+      const { from, to, empty } = editor.state.selection;
+      if (empty || !text.trim()) return null;
+      const id = uid();
+      const quote = editor.state.doc.textBetween(from, to, " ").slice(0, 200);
+      ydoc.transact(() => {
+        editor.chain().focus().setMark("comment", { id }).run();
+        comments.set(id, { id, text: text.trim(), quote, by: user.id, name: user.name, at: Date.now(), resolved: false, replies: [] });
+      });
+      return id;
+    },
+    reply(id, text) {
+      const c = comments.get(id);
+      if (c && text.trim()) comments.set(id, { ...c, replies: [...c.replies, { text: text.trim(), by: user.id, name: user.name, at: Date.now() }] });
+    },
+    resolve(id, resolved = true) {
+      const c = comments.get(id);
+      if (c) comments.set(id, { ...c, resolved, resolvedBy: resolved ? user.name : null });
+    },
+    remove(id) {
+      removeMark(id);
+      comments.delete(id);
+    },
+    focus(id) {
+      const [first] = markRanges(id);
+      if (!first) return;
+      editor.chain().setTextSelection({ from: first[0], to: first[1] }).run();
+      const el = element.querySelector(`[data-comment="${id}"]`);
+      const scroller = el && el.closest(".doc-scroll");
+      if (el && scroller) scroller.scrollTo({ top: scroller.scrollTop + el.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 120, behavior: "smooth" });
+    },
+  };
+
   return {
     editor,
     ydoc,
     provider,
     meta,
+    comments: commentApi,
     setMeta: (key, value) => meta.set(key, value),
     jump,
+    // Replace the content with a Word file's (headings, lists, tables, images and formatting)
+    async importDocx(arrayBuffer) {
+      const { default: mammoth } = await import("mammoth");
+      const result = await mammoth.convertToHtml({ arrayBuffer }, { styleMap: ["p[style-name='Title'] => h1:fresh", "p[style-name='Subtitle'] => h2:fresh"] });
+      editor.commands.setContent(result.value || "<p></p>");
+      return result.messages;
+    },
     destroy: () => {
       editor.destroy();
       provider.destroy();
@@ -505,8 +606,9 @@ function staticExtensions(ydoc) {
   return [
     StarterKit.configure({ undoRedo: false, heading: { levels: [1, 2, 3, 4] } }),
     TextAlign.configure({ types: ["heading", "paragraph"] }),
-    Highlight,
-    Image,
+    Highlight.configure({ multicolor: true }),
+    ...TEXT_STYLE,
+    Image.configure({ allowBase64: true }),
     Table,
     TableRow,
     TableHeader,
@@ -532,7 +634,7 @@ export function readState(update) {
 }
 
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const safeUrl = (u) => (/^(https?:|mailto:|#|\/(?!\/))/i.test(String(u || "")) ? u : "#");
+const safeUrl = (u) => (/^(https?:|mailto:|#|\/(?!\/)|data:image\/(png|jpe?g|gif|webp);)/i.test(String(u || "")) ? u : "#");
 
 function marksToHtml(text, marks = []) {
   let html = escapeHtml(text);
@@ -542,7 +644,14 @@ function marksToHtml(text, marks = []) {
     else if (m.type === "underline") html = `<u>${html}</u>`;
     else if (m.type === "strike") html = `<s>${html}</s>`;
     else if (m.type === "code") html = `<code>${html}</code>`;
-    else if (m.type === "highlight") html = `<mark>${html}</mark>`;
+    else if (m.type === "highlight") html = `<mark${m.attrs?.color ? ` style="background:${escapeHtml(m.attrs.color)}"` : ""}>${html}</mark>`;
+    else if (m.type === "superscript") html = `<sup>${html}</sup>`;
+    else if (m.type === "subscript") html = `<sub>${html}</sub>`;
+    else if (m.type === "textStyle") {
+      const a = m.attrs || {};
+      const css = [a.color && `color:${a.color}`, a.fontFamily && `font-family:${a.fontFamily}`, a.fontSize && `font-size:${a.fontSize}`, a.lineHeight && `line-height:${a.lineHeight}`].filter(Boolean).map((x) => x.replace(/[<>"]/g, "")).join(";");
+      if (css) html = `<span style="${escapeHtml(css)}">${html}</span>`;
+    }
     else if (m.type === "link") html = `<a href="${escapeHtml(safeUrl(m.attrs.href))}">${html}</a>`;
   }
   return html;

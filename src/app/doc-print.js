@@ -1,5 +1,5 @@
 // PDF export: render the document to print HTML and lay it out in pages with Paged.js, then print to PDF.
-import { readState, renderPrintHtml } from "/app/editor.bundle.js";
+import { readState, renderPrintHtml } from "/app/editor/main.js";
 import { Previewer } from "https://cdn.jsdelivr.net/npm/pagedjs@0.4.3/dist/paged.esm.js";
 
 const id = new URLSearchParams(location.search).get("id") || "";
