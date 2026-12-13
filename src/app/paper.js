@@ -7,7 +7,7 @@ const main = document.querySelector(".paper-main");
 const side = document.querySelector(".paper-side");
 const requestedId = new URLSearchParams(location.search).get("id") || "";
 
-const CACHE_PREFIX = "kowari:sections:v3:";
+const CACHE_PREFIX = "kowari:sections:v4:";
 const readCache = (id) => {
   try {
     const hit = JSON.parse(localStorage.getItem(CACHE_PREFIX + id) || "null");

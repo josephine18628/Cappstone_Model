@@ -79,6 +79,7 @@ async function layoutPages() {
   }, { root: pagesEl, rootMargin: "600px 0px" });
   pageViews.forEach((v) => observer.observe(v.node));
   $("[data-zoom]").textContent = `${Math.round(scale * 100 / 1.2)}%`;
+  updateRail();
 }
 
 // The current page is the first one whose bottom is below the top of the view
@@ -86,14 +87,76 @@ pagesEl.addEventListener("scroll", () => {
   const top = pagesEl.scrollTop + 60;
   const current = pageViews.find((v) => v.node.offsetTop + v.node.offsetHeight > top);
   if (current && document.activeElement !== pageInput) pageInput.value = String(current.number);
+  updateRail();
 }, { passive: true });
 
-function goTo(n) {
+// top: where on the page to land, 0 = top edge, 1 = bottom edge
+function goTo(n, top = 0) {
   n = Math.max(1, Math.min(pdf ? pdf.numPages : 1, Number(n) || 1));
   const view = pageViews[n - 1];
-  if (view) view.node.scrollIntoView({ block: "start" });
+  if (view) pagesEl.scrollTo({ top: view.node.offsetTop + top * view.node.offsetHeight - 24 });
   pageInput.value = String(n);
 }
+
+// Section rail: one tick per heading down the edge of the PDF, with a list of titles on hover
+const rail = document.querySelector(".section-rail");
+const railTicks = rail.querySelector(".rail-ticks");
+const railMenu = rail.querySelector(".rail-menu");
+let railItems = [];
+
+function sectionOffset(item) {
+  const view = pageViews[item.page - 1];
+  return view ? view.node.offsetTop + item.top * view.node.offsetHeight : Infinity;
+}
+
+function setRailHover(index, on) {
+  railItems[index]?.tick.classList.toggle("hover", on);
+  railItems[index]?.row.classList.toggle("hover", on);
+}
+
+function buildRail(outline) {
+  const sections = outline.filter((o) => o.page);
+  railTicks.replaceChildren();
+  railMenu.replaceChildren();
+  railItems = [];
+  if (sections.length < 2) {
+    rail.hidden = true;
+    return;
+  }
+  sections.forEach((section, index) => {
+    const jump = () => goTo(section.page, section.top);
+    // Only the first tick is a tab stop; focusing it opens the list of sections
+    const tick = el("button", { type: "button", class: `rail-tick l${section.level}`, "aria-label": section.title, tabindex: index === 0 ? "0" : "-1", onclick: jump });
+    const row = el("button", { type: "button", class: `rail-row l${section.level}`, text: section.title, onclick: jump });
+    [tick, row].forEach((node) => {
+      node.addEventListener("mouseenter", () => setRailHover(index, true));
+      node.addEventListener("mouseleave", () => setRailHover(index, false));
+    });
+    railTicks.append(tick);
+    railMenu.append(row);
+    railItems.push({ section, tick, row });
+  });
+  rail.hidden = false;
+  updateRail();
+}
+
+function updateRail() {
+  if (!railItems.length) return;
+  const position = pagesEl.scrollTop + 80;
+  let active = 0;
+  railItems.forEach((item, i) => {
+    if (sectionOffset(item.section) <= position) active = i;
+  });
+  railItems.forEach((item, i) => {
+    item.tick.classList.toggle("active", i === active);
+    item.row.classList.toggle("active", i === active);
+    item.row.setAttribute("aria-current", i === active ? "true" : "false");
+  });
+}
+
+// When the list opens, bring the current section into view
+rail.addEventListener("mouseenter", () => railMenu.querySelector(".active")?.scrollIntoView({ block: "center" }));
+rail.addEventListener("focusin", () => railMenu.querySelector(".active")?.scrollIntoView({ block: "center" }));
 
 // Search: find pages whose text contains the query, then highlight matches as pages render
 let query = "";
@@ -133,18 +196,19 @@ $(".reader-search").addEventListener("submit", async (event) => {
 
 function renderSections(result) {
   sectionsEl.replaceChildren();
+  buildRail(result ? result.outline : []);
   if (!result || (!result.conclusion && !result.nextSteps && !result.outline.length)) {
     sectionsEl.append(el("p", { class: "muted", text: "We couldn't detect sections in this PDF." }));
     return;
   }
   const block = (label, part) => el("div", { class: "reader-key" }, [
-    el("div", { class: "key-head" }, [el("h3", { text: label }), part && part.page ? el("button", { class: "page-link", type: "button", text: `p. ${part.page}`, onclick: () => goTo(part.page) }) : null]),
+    el("div", { class: "key-head" }, [el("h3", { text: label }), part && part.page ? el("button", { class: "page-link", type: "button", text: `p. ${part.page}`, onclick: () => goTo(part.page, part.top || 0) }) : null]),
     el("p", { class: part ? "" : "muted", text: part ? part.text : `No ${label.toLowerCase()} section found.` }),
   ]);
   sectionsEl.append(block("Conclusion", result.conclusion), block("Next steps", result.nextSteps));
   if (result.outline.length) {
     sectionsEl.append(el("h3", { class: "outline-title", text: "Outline" }), el("ol", { class: "reader-outline" }, result.outline.map((o) =>
-      el("li", {}, [o.page ? el("button", { type: "button", text: o.title, onclick: () => goTo(o.page) }) : el("span", { text: o.title })])
+      el("li", { class: `l${o.level}` }, [o.page ? el("button", { type: "button", text: o.title, onclick: () => goTo(o.page, o.top) }) : el("span", { text: o.title })])
     )));
   }
 }

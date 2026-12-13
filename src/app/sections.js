@@ -24,6 +24,14 @@ const FUTURE_SENTENCE = /\b(future work|in (the )?future|future research|future 
 
 const MAX_SECTION_CHARS = 6000;
 
+// 1 for "3 Method" or "III. METHOD", 2 for "3.1 …" or IEEE "A. …", 3 for "3.1.2 …"
+export function headingLevel(title) {
+  const m = title.match(/^(\d{1,2}(?:\.\d{1,2}){0,3})\.?\s/);
+  if (m) return Math.min(3, m[1].split(".").filter(Boolean).length);
+  if (/^[A-H][.)]\s/.test(title)) return 2;
+  return 1;
+}
+
 export function classify(title) {
   const t = title.replace(/^[\s\dIVXivx.:)-]+/, "").trim();
   if (STOP.test(t)) return "stop";
@@ -44,7 +52,11 @@ function trimSection(text) {
 
 // Turn a flat list of {title, text, page?} sections into the result we show
 function summarize(sections, sourceLabel, kind) {
-  const result = { source: sourceLabel, kind, outline: sections.map((s) => ({ title: s.title, page: s.page ?? null, type: classify(s.title) })) };
+  const result = {
+    source: sourceLabel,
+    kind,
+    outline: sections.map((s) => ({ title: s.title, page: s.page ?? null, top: s.top ?? 0, level: headingLevel(s.title), type: classify(s.title) })),
+  };
   const pick = (type) => sections.filter((s) => classify(s.title) === type && s.text.trim().length > 40);
 
   const conclusions = pick("conclusion");
@@ -54,11 +66,11 @@ function summarize(sections, sourceLabel, kind) {
   const literal = conclusions.filter((s) => /conclu|final remarks/i.test(s.title));
   const closing = (literal.length ? literal : conclusions).slice(-1)[0] || discussions[discussions.length - 1];
   if (closing) {
-    result.conclusion = { title: closing.title, text: trimSection(closing.text), page: closing.page ?? null, fallback: !conclusions.length };
+    result.conclusion = { title: closing.title, text: trimSection(closing.text), page: closing.page ?? null, top: closing.top ?? 0, fallback: !conclusions.length };
   }
   const next = pick("nextSteps");
   if (next.length) {
-    result.nextSteps = { title: next[0].title, text: trimSection(next.map((s) => s.text).join("\n\n")), page: next[0].page ?? null };
+    result.nextSteps = { title: next[0].title, text: trimSection(next.map((s) => s.text).join("\n\n")), page: next[0].page ?? null, top: next[0].top ?? 0 };
   } else {
     // No dedicated section: pull forward-looking sentences from the closing sections
     const closingSections = [closing, ...discussions, ...sections.filter((s) => /limitation/i.test(s.title))].filter(Boolean);
@@ -127,7 +139,7 @@ export async function pdfLines(pdf, maxPages) {
   const pages = Math.min(pdf.numPages, maxPages);
   for (let n = 1; n <= pages; n++) {
     const page = await pdf.getPage(n);
-    const [x0, , x1] = page.view;
+    const [x0, y0, x1, y1] = page.view;
     const mid = x0 + (x1 - x0) / 2;
     const content = await page.getTextContent();
 
@@ -189,7 +201,9 @@ export async function pdfLines(pdf, maxPages) {
       });
       const font = Object.keys(fonts).sort((a, b) => fonts[b] - fonts[a])[0];
       const fontFamily = content.styles[font]?.fontFamily || "";
-      lines.push({ text, size, bold: /bold|black|heavy|semibold/i.test(fontFamily + font), font, page: n });
+      // top: 0 at the top edge of the page, 1 at the bottom
+      const top = Math.min(1, Math.max(0, (y1 - sg.y) / (y1 - y0)));
+      lines.push({ text, size, bold: /bold|black|heavy|semibold/i.test(fontFamily + font), font, page: n, top });
     }
   }
   return lines;
@@ -221,8 +235,15 @@ function isHeading(line, body) {
 export async function parsePdf(data, sourceLabel, { maxPages = 60 } = {}) {
   const pdfjs = await loadPdfjs();
   const pdf = await pdfjs.getDocument({ data, isEvalSupported: false }).promise;
-  const lines = await pdfLines(pdf, maxPages);
-  if (!lines.length) throw new Error("This PDF has no extractable text (it may be scanned).");
+  const allLines = await pdfLines(pdf, maxPages);
+  if (!allLines.length) throw new Error("This PDF has no extractable text (it may be scanned).");
+
+  // Drop running headers, footers and page numbers: lines at the page edge that repeat across pages
+  const atEdge = (l) => l.top < 0.11 || l.top > 0.89;
+  const shape = (t) => t.replace(/\d+/g, "#").toLowerCase();
+  const seenOn = {};
+  allLines.filter(atEdge).forEach((l) => (seenOn[shape(l.text)] ||= new Set()).add(l.page));
+  const lines = allLines.filter((l) => !(atEdge(l) && ((seenOn[shape(l.text)]?.size || 0) >= 3 || /^\d{1,4}$/.test(l.text))));
 
   // The most common size and font (by characters) are the body text
   const sizes = {};
@@ -252,7 +273,7 @@ export async function parsePdf(data, sourceLabel, { maxPages = 60 } = {}) {
     const heading = isHeading(line, body) && (started || KNOWN.test(line.text.replace(NUMBER_PREFIX, "")) || line.page > 1);
     if (heading) started = true;
     if (heading) {
-      current = { title: line.text, text: "", page: line.page };
+      current = { title: line.text, text: "", page: line.page, top: line.top };
       sections.push(current);
       continue;
     }

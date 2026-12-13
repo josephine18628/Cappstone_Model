@@ -383,3 +383,30 @@ a.side-row:hover { color: var(--fu-accent-text); }
 .link-btn { background: none; border: 0; padding: 0; margin-top: 6px; color: var(--fu-accent-text); cursor: pointer; font: inherit; font-size: 13px; }
 .link-btn:hover { text-decoration: underline; }
 .reader-pages { position: relative; }
+
+/* Section rail on the edge of the PDF, as on Papers with Code */
+.reader-stage { flex: 1; min-width: 0; position: relative; display: flex; }
+.reader-stage .reader-pages { flex: 1; }
+.section-rail { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; z-index: 5; }
+.section-rail[hidden] { display: none; }
+.rail-ticks { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; padding: 8px 4px 8px 14px; max-height: 70vh; overflow: hidden; }
+.rail-tick { display: block; height: 2px; border: 0; padding: 0; border-radius: 2px; background: #9a9aa0; cursor: pointer; flex: none; transition: width 0.15s, background 0.15s; }
+.rail-tick.l1 { width: 20px; }
+.rail-tick.l2 { width: 13px; }
+.rail-tick.l3 { width: 8px; }
+.rail-tick.active { background: var(--fu-accent); width: 24px; }
+.rail-tick.hover { background: #5aa0ff; width: 26px; }
+.rail-menu { position: absolute; right: 100%; top: 50%; transform: translateY(-50%); width: 320px; max-height: 70vh; overflow-y: auto; background: #1b1d1e; color: #d6d6d6; border-radius: 14px; padding: 8px; box-shadow: 0 20px 40px -12px rgb(0 0 0 / 0.45); display: none; flex-direction: column; gap: 1px; }
+.section-rail:hover .rail-menu, .section-rail:focus-within .rail-menu { display: flex; }
+.rail-row { text-align: left; background: none; border: 0; color: inherit; font: inherit; font-size: 13px; line-height: 1.35; padding: 6px 10px; border-radius: 8px; cursor: pointer; border-left: 2px solid transparent; }
+.rail-row.l1 { color: #fff; font-size: 14px; }
+.rail-row.l2 { padding-left: 24px; }
+.rail-row.l3 { padding-left: 38px; font-size: 12.5px; color: #a8a8ad; }
+.rail-row:hover, .rail-row.hover, .rail-row:focus-visible { background: rgb(255 255 255 / 0.07); outline: 0; }
+.rail-row.active { border-left-color: var(--fu-accent); background: rgb(255 255 255 / 0.1); color: #fff; }
+.reader-outline .l2 { margin-left: 12px; }
+.reader-outline .l3 { margin-left: 24px; font-size: 12.5px; }
+@media (max-width: 860px) {
+  .section-rail { right: 6px; }
+  .rail-menu { width: min(300px, 75vw); }
+}

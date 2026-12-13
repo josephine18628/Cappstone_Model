@@ -40,7 +40,13 @@
       <button class="icon-btn" type="button" data-panel aria-label="Toggle sections panel" aria-pressed="true"><svg class="i"><use href="#i-panel"/></svg></button>
     </header>
     <div class="reader-body-wrap">
-      <div class="reader-pages" tabindex="0"><p class="reader-status">Loading paper…</p></div>
+      <div class="reader-stage">
+        <div class="reader-pages" tabindex="0"><p class="reader-status">Loading paper…</p></div>
+        <nav class="section-rail" aria-label="Paper sections" hidden>
+          <div class="rail-ticks"></div>
+          <div class="rail-menu"></div>
+        </nav>
+      </div>
       <aside class="reader-panel">
         <h2>Key sections</h2>
         <div class="reader-sections"><p class="muted">Reading the PDF…</p></div>
