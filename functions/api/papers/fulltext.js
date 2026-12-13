@@ -1,7 +1,7 @@
 // Fetches a paper's full text (HTML, JATS XML or PDF) for the in-app reader and section parser.
 // Only URLs that our own lookup produced for this paper are fetched, so this is not an open proxy.
 import { json } from "../../../lib/auth.js";
-import { parsePaperId, resolve } from "../../../lib/papers/index.js";
+import { parsePaperId, resolve, coreFullText } from "../../../lib/papers/index.js";
 import { USER_AGENT } from "../../../lib/papers/util.js";
 
 const MAX_BYTES = 60 * 1024 * 1024;
@@ -21,6 +21,17 @@ export async function onRequestGet({ request, env }) {
   const paper = await resolve(parsed, env);
   const candidate = paper && paper.fulltext[index];
   if (!candidate) return json({ error: "No full text at this position." }, 404);
+
+  // CORE serves extracted text through its authenticated API rather than a file URL
+  if (candidate.kind === "text") {
+    try {
+      const text = await coreFullText(paper.coreId, env);
+      if (!text) return json({ error: "CORE has no text for this paper." }, 404);
+      return new Response(text, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff" } });
+    } catch {
+      return json({ error: "CORE didn't respond." }, 502);
+    }
+  }
 
   const type = TYPES[candidate.kind];
   let upstream;

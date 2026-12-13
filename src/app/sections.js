@@ -315,6 +315,13 @@ export function parseLines(allLines, sourceLabel, pageCount, kind) {
   return result;
 }
 
+// Plain extracted text (CORE): one line per line break, no fonts or pages
+export function parsePlainText(text, sourceLabel) {
+  const lines = text.split(/\r?\n/).map((t) => tidy(t)).filter(Boolean).map((t) => ({ text: t, size: 10, bold: false, font: "text", page: null, top: 0 }));
+  if (lines.length < 20) throw new Error("Too little text to read.");
+  return parseLines(lines, sourceLabel, null, "text");
+}
+
 // OCR for scanned PDFs, using Tesseract in the browser (the language data downloads once, then is cached)
 const TESSERACT_URL = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
 let tesseractPromise;
@@ -396,6 +403,7 @@ export async function findSections(paper, onProgress = () => {}) {
       let result;
       if (candidate.kind === "html") result = parseArxivHtml(await res.text(), candidate.label);
       else if (candidate.kind === "jats") result = parseJats(await res.text(), candidate.label);
+      else if (candidate.kind === "text") result = parsePlainText(await res.text(), candidate.label);
       else result = await parsePdf(await res.arrayBuffer(), candidate.label);
       result.candidate = candidate.index;
       if (result.conclusion || result.nextSteps || result.outline.length > 3) return result;

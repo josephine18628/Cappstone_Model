@@ -10,7 +10,7 @@
 
   var SOURCES = [
     ["arxiv", "arXiv"], ["openalex", "OpenAlex"], ["crossref", "Crossref"],
-    ["europepmc", "Europe PMC"], ["huggingface", "Hugging Face"], ["semanticscholar", "Semantic Scholar"],
+    ["europepmc", "Europe PMC"], ["huggingface", "Hugging Face"], ["semanticscholar", "Semantic Scholar"], ["core", "CORE"],
   ];
   var params = new URLSearchParams(location.search);
   var selected = new Set((params.get("sources") || "").split(",").filter(Boolean));
@@ -59,8 +59,8 @@
     });
   }
 
-  // Europe PMC and Semantic Scholar are often slow, so their results are merged in when they arrive
-  var SLOW = ["europepmc", "semanticscholar"];
+  // Europe PMC, Semantic Scholar and CORE are often slow, so their results are merged in when they arrive
+  var SLOW = ["europepmc", "semanticscholar", "core"];
   var requestId = 0;
   var shown = [];
   var statusParts = {};
