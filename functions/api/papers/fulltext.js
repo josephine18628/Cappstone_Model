@@ -37,7 +37,7 @@ export async function onRequestGet({ request, env }) {
       const text = await coreFullText(paper.coreId, env);
       if (!text) return json({ error: "CORE has no text for this paper." }, 404);
       // Repository records are sometimes attached to the wrong DOI, so the title must appear near the start
-      if (!titleAppears(paper.title, text.slice(0, 6000))) return json({ error: "CORE's copy appears to be a different paper." }, 422);
+      if (!titleAppears(paper.title, text.slice(0, 6000))) return json({ error: "CORE's copy appears to be a different paper.", debug: text.slice(0, 700) }, 422);
       return new Response(text, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff" } });
     } catch {
       return json({ error: "CORE didn't respond." }, 502);
