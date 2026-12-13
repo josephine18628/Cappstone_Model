@@ -84,10 +84,10 @@ svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor;
 .auth-panel {
   flex: 1; max-width: 720px; border-radius: 22px; position: relative; overflow: hidden;
   background:
-    linear-gradient(180deg, rgb(36 20 128 / 0.88) 0%, rgb(36 20 128 / 0.45) 38%, rgb(20 12 70 / 0) 62%, rgb(20 12 70 / 0.35) 100%),
+    linear-gradient(180deg, rgb(0 0 0 / 0) 35%, rgb(24 24 24 / 0.55) 62%, rgb(8 8 8 / 0.92) 100%),
     url("https://images.unsplash.com/photo-1752920299180-e8fd9276c202?auto=format&fit=crop&w=1400&q=80") center / cover,
-    #2a1a8f;
-  color: #fff; display: flex; flex-direction: column; justify-content: space-between; padding: 44px;
+    #1b1d1e;
+  color: #fff; display: flex; flex-direction: column; justify-content: flex-end; gap: 22px; padding: 44px;
 }
 .auth-panel blockquote { margin: 0; font-size: 30px; line-height: 1.25; letter-spacing: -0.02em; font-weight: 500; max-width: 480px; }
 .auth-panel .who { margin-top: 18px; font-size: 14px; opacity: 0.85; }
