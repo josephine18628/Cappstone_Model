@@ -152,5 +152,7 @@
 
   input.value = params.get("q") || "";
   renderChips();
+  // Fetch the library alongside the results instead of after them
+  K.papers.loadLibrary().catch(function () {});
   run();
 })();
