@@ -214,11 +214,13 @@ const NUMBER_PREFIX = /^((\d{1,2}(\.\d{1,2}){0,2})|([IVX]{1,5})|([A-H]))[.)]?\s+
 const NUMBERED = /^((\d{1,2}(\.\d{1,2}){0,2})|([IVX]{1,5})|([A-H]))[.)]?\s+[A-Z][\w\s,:&'’()-]{2,70}$/;
 const KNOWN = /^(abstract|introduction|related work|background|methods?|methodology|results?|discussion|conclusions?|concluding remarks|summary|future work|limitations|outlook|references|bibliography|acknowledge?ments?|appendix)\b/i;
 
+const KNOWN_EXACT = /^(abstract|introduction|conclusions?|concluding remarks|future work|discussion|references|bibliography|acknowledge?ments?)$/i;
+
 // Headings usually stand out by size, weight, capitals or a font of their own; many papers
 // (ACM, Springer) set them at body size, so the separate font is often the only signal
 function isHeading(line, body) {
   if (line.text.length > 90 || /[.,;]$/.test(line.text)) return false;
-  const bigger = line.size > body.size * 1.08;
+  const bigger = line.size > body.size * (body.sizeFactor || 1.08);
   // Once we know the heading font, figure labels and table headers in other fonts don't count
   const ownFont = body.headingFont ? line.font === body.headingFont : line.font !== body.font;
   const shouty = line.text === line.text.toUpperCase() && /[A-Z]{4}/.test(line.text);
@@ -229,15 +231,33 @@ function isHeading(line, body) {
   }
   const words = line.text.split(/\s+/).length;
   if ((KNOWN.test(line.text) || classify(line.text) !== "other") && words <= 6 && standsOut) return true;
+  // A line that is nothing but a standard heading ("Abstract", "Conclusions") counts even
+  // without styling, which matters for OCR where fonts are unknown
+  if (KNOWN_EXACT.test(line.text)) return true;
   return false;
 }
 
 export async function parsePdf(data, sourceLabel, { maxPages = 60 } = {}) {
   const pdfjs = await loadPdfjs();
   const pdf = await pdfjs.getDocument({ data, isEvalSupported: false }).promise;
-  const allLines = await pdfLines(pdf, maxPages);
-  if (!allLines.length) throw new Error("This PDF has no extractable text (it may be scanned).");
+  const lines = await pdfLines(pdf, maxPages);
 
+  // Scanned PDFs are images of pages: little or no text layer on most pages
+  const chars = {};
+  lines.forEach((l) => (chars[l.page] = (chars[l.page] || 0) + l.text.length));
+  const checked = Math.min(pdf.numPages, maxPages);
+  let empty = 0;
+  for (let n = 1; n <= checked; n++) if ((chars[n] || 0) < 100) empty++;
+  if (empty / checked > 0.6) {
+    const err = new Error("This PDF is a scanned image with no text layer.");
+    err.code = "NO_TEXT";
+    throw err;
+  }
+  return parseLines(lines, sourceLabel, pdf.numPages, "pdf");
+}
+
+// Find sections in text lines from either the PDF text layer or OCR
+export function parseLines(allLines, sourceLabel, pageCount, kind) {
   // Drop running headers, footers and page numbers: lines at the page edge that repeat across pages
   const atEdge = (l) => l.top < 0.11 || l.top > 0.89;
   const shape = (t) => t.replace(/\d+/g, "#").toLowerCase();
@@ -254,7 +274,8 @@ export async function parsePdf(data, sourceLabel, { maxPages = 60 } = {}) {
     fonts[l.font] = (fonts[l.font] || 0) + l.text.length;
   });
   const top = (counts) => Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
-  const body = { size: Number(top(sizes)), font: top(fonts) };
+  // OCR line heights are noisy, so a heading has to be clearly taller than body text
+  const body = { size: Number(top(sizes)), font: top(fonts), sizeFactor: kind === "ocr" ? 1.3 : 1.08 };
 
   // Learn the heading font from unmistakable headings like "1 Introduction" or "5. Conclusion"
   const headingFonts = {};
@@ -289,14 +310,84 @@ export async function parsePdf(data, sourceLabel, { maxPages = 60 } = {}) {
     if (/[a-z]-$/.test(current.text) && /^[a-z]/.test(line.text)) current.text = current.text.slice(0, -1) + line.text;
     else current.text += " " + line.text;
   }
-  const result = summarize(sections, sourceLabel, "pdf");
-  result.pages = pdf.numPages;
+  const result = summarize(sections, sourceLabel, kind);
+  result.pages = pageCount;
+  return result;
+}
+
+// OCR for scanned PDFs, using Tesseract in the browser (the language data downloads once, then is cached)
+const TESSERACT_URL = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+let tesseractPromise;
+function loadTesseract() {
+  if (!tesseractPromise) {
+    tesseractPromise = new Promise((resolve, reject) => {
+      if (window.Tesseract) return resolve(window.Tesseract);
+      const script = document.createElement("script");
+      script.src = TESSERACT_URL;
+      script.async = true;
+      script.onload = () => resolve(window.Tesseract);
+      script.onerror = () => {
+        tesseractPromise = null;
+        reject(new Error("Couldn't load the text recognition engine."));
+      };
+      document.head.append(script);
+    });
+  }
+  return tesseractPromise;
+}
+
+// Long scans: the abstract is at the start and the conclusion near the end, so read both ends
+function ocrPageList(total, max) {
+  if (total <= max) return Array.from({ length: total }, (_, i) => i + 1);
+  const head = [1, 2, 3, 4];
+  const tail = Array.from({ length: max - head.length }, (_, i) => total - (max - head.length) + i + 1);
+  return [...head, ...tail];
+}
+
+export async function ocrPdf(data, sourceLabel, { maxPages = 40, onProgress = () => {} } = {}) {
+  const pdfjs = await loadPdfjs();
+  const pdf = await pdfjs.getDocument({ data, isEvalSupported: false }).promise;
+  onProgress("Loading the text recognition engine…");
+  const Tesseract = await loadTesseract();
+  const worker = await Tesseract.createWorker("eng");
+  const pages = ocrPageList(pdf.numPages, maxPages);
+  const lines = [];
+  const pageTexts = new Array(pdf.numPages).fill("");
+  try {
+    for (const [i, n] of pages.entries()) {
+      onProgress(`Recognising text: page ${i + 1} of ${pages.length}…`);
+      const page = await pdf.getPage(n);
+      const viewport = page.getViewport({ scale: 2 });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.floor(viewport.width);
+      canvas.height = Math.floor(viewport.height);
+      await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+      const { data: ocr } = await worker.recognize(canvas);
+      pageTexts[n - 1] = ocr.text.toLowerCase();
+      for (const line of ocr.lines || []) {
+        const text = tidy(line.text);
+        if (!text || line.confidence < 35) continue;
+        // Round line heights so the body size forms one clear group
+        const size = Math.round((line.bbox.y1 - line.bbox.y0) / 3) * 3;
+        lines.push({ text, size, bold: false, font: "ocr", page: n, top: line.bbox.y0 / canvas.height });
+      }
+      canvas.width = canvas.height = 0;
+    }
+  } finally {
+    await worker.terminate();
+  }
+  if (!lines.length) throw new Error("No readable text was recognised in this scan.");
+  const result = parseLines(lines, `${sourceLabel}, read with OCR`, pdf.numPages, "ocr");
+  result.ocr = true;
+  result.ocrPages = pages.length;
+  result.pageTexts = pageTexts;
   return result;
 }
 
 // Try each full-text option in order until one yields sections
 export async function findSections(paper, onProgress = () => {}) {
   const errors = [];
+  let ocrCandidate = null;
   for (const candidate of paper.fulltext || []) {
     onProgress(`Reading ${candidate.label}…`);
     try {
@@ -310,8 +401,11 @@ export async function findSections(paper, onProgress = () => {}) {
       if (result.conclusion || result.nextSteps || result.outline.length > 3) return result;
       errors.push(`${candidate.label}: no sections found`);
     } catch (err) {
-      errors.push(`${candidate.label}: ${err.message}`);
+      if (err.code === "NO_TEXT" && !ocrCandidate) ocrCandidate = candidate;
+      errors.push(err.message.startsWith(candidate.label) ? err.message : `${candidate.label}: ${err.message}`);
     }
   }
+  // A scanned PDF can still be read with OCR, but that's slow, so the reader asks first
+  if (ocrCandidate) return { needsOcr: true, ocrCandidate, error: errors, outline: [] };
   return { error: errors.length ? errors : ["No open full text is available for this paper."], outline: [] };
 }

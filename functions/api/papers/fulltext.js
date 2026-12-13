@@ -38,7 +38,13 @@ export async function onRequestGet({ request, env }) {
 
   // Publishers often answer a PDF link with an HTML landing page; reject anything of the wrong type
   const contentType = upstream.headers.get("Content-Type") || "";
-  if (!type.ok.test(contentType)) return json({ error: `${candidate.label} didn't return a ${candidate.kind.toUpperCase()} file.` }, 415);
+  if (!type.ok.test(contentType)) {
+    // Usually a landing page, login or bot check, which the user's own browser can get past
+    const message = /html/i.test(contentType) && candidate.kind === "pdf"
+      ? `${candidate.label} showed a web page (often a sign-in or bot check) instead of the PDF. Open it on the source site.`
+      : `${candidate.label} didn't return a ${candidate.kind.toUpperCase()} file.`;
+    return json({ error: message, received: contentType.split(";")[0] || "unknown", openUrl: candidate.url }, 415);
+  }
   const length = Number(upstream.headers.get("Content-Length") || 0);
   if (length > MAX_BYTES) return json({ error: "This file is too large to open here." }, 413);
 

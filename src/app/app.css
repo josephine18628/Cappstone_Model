@@ -410,3 +410,7 @@ a.side-row:hover { color: var(--fu-accent-text); }
   .section-rail { right: 6px; }
   .rail-menu { width: min(300px, 75vw); }
 }
+.ocr-offer { align-items: center; }
+.ocr-offer span { max-width: 460px; }
+.reader-panel .btn { margin: 4px 0 8px; }
+.reader-links { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }

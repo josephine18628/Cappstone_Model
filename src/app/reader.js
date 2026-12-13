@@ -1,5 +1,5 @@
 // In-app PDF reader (pdf.js): lazy page rendering, selectable text, search, and parsed key sections.
-import { loadPdfjs, parsePdf } from "/app/sections.js";
+import { loadPdfjs, parsePdf, ocrPdf } from "/app/sections.js";
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -213,6 +213,31 @@ function renderSections(result) {
   }
 }
 
+// Scanned PDF: recognise the text so sections and search work
+function offerOcr(data, candidate) {
+  buildRail([]);
+  const status = el("p", { class: "muted" });
+  const button = el("button", { class: "btn btn-accent btn-sm", type: "button", text: "Read with OCR" });
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    try {
+      const result = await ocrPdf(data, candidate.label, { onProgress: (msg) => (status.textContent = msg) });
+      pageTexts = result.pageTexts;
+      renderSections(result);
+      sectionsEl.prepend(el("p", { class: "hint", text: `Text recognised with OCR on ${result.ocrPages} of ${pdf.numPages} pages. It can contain mistakes.` }));
+    } catch (err) {
+      status.textContent = err.message;
+      button.disabled = false;
+    }
+  });
+  sectionsEl.replaceChildren(
+    el("p", { text: "This PDF is a scanned image, so it has no text to search or select." }),
+    el("p", { class: "muted", text: "Text recognition (OCR) can read it in your browser. The first run downloads about 15 MB, then each page takes a few seconds." }),
+    button,
+    status
+  );
+}
+
 async function openCandidate(paper, candidate) {
   setStatus(`Loading ${candidate.label}…`);
   sectionsEl.replaceChildren(el("p", { class: "muted", text: "Reading the PDF…" }));
@@ -230,7 +255,10 @@ async function openCandidate(paper, candidate) {
   await layoutPages();
   const startPage = Number(params.get("page"));
   if (startPage) requestAnimationFrame(() => goTo(startPage));
-  parsePdf(data, candidate.label).then(renderSections).catch(() => renderSections(null));
+  parsePdf(data.slice(0), candidate.label).then(renderSections).catch((err) => {
+    if (err.code === "NO_TEXT") offerOcr(data, candidate);
+    else renderSections(null);
+  });
 }
 
 async function init() {
@@ -268,7 +296,9 @@ async function init() {
       setStatus(`${candidate.label}: ${err.message}`);
     }
   }
-  setStatus("None of the PDF sources could be loaded. Try the original link.");
+  setStatus("None of the PDF sources could be loaded here. Some sites only serve the PDF to a browser visiting them directly.");
+  pagesEl.append(el("div", { class: "reader-links" }, pdfs.map((p) => el("a", { class: "btn btn-ghost btn-sm", href: p.url, target: "_blank", rel: "noopener noreferrer", text: `Open ${p.label}` }))));
+  sectionsEl.replaceChildren(el("p", { class: "muted", text: "No PDF could be loaded, so there are no sections to show." }));
 }
 
 $("[data-prev]").addEventListener("click", () => goTo(Number(pageInput.value) - 1));

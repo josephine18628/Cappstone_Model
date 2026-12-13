@@ -1,5 +1,5 @@
 // Paper page: metadata from every source, parsed conclusion and next steps, Hugging Face and code links.
-import { findSections } from "/app/sections.js";
+import { findSections, ocrPdf } from "/app/sections.js";
 
 const K = window.Kowari;
 const { el, icon } = K;
@@ -42,12 +42,43 @@ function collapsible(text) {
   return el("div", {}, [p, toggle]);
 }
 
+// Scanned PDF: offer OCR instead of failing
+function renderOcrOffer(paper, result, box) {
+  const status = el("p", { class: "muted" });
+  const button = el("button", { class: "btn btn-accent btn-sm", type: "button", html: K.icon("spark") + "Read with OCR" });
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    status.className = "muted loading-line";
+    try {
+      const res = await fetch(`/api/papers/fulltext?id=${encodeURIComponent(paper.id)}&index=${result.ocrCandidate.index}`, { credentials: "same-origin" });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `HTTP ${res.status}`);
+      const ocr = await ocrPdf(await res.arrayBuffer(), result.ocrCandidate.label, { onProgress: (msg) => (status.textContent = msg) });
+      delete ocr.pageTexts;
+      writeCache(paper.id, ocr);
+      renderSections(paper, ocr, box);
+    } catch (err) {
+      status.className = "muted";
+      status.textContent = err.message;
+      button.disabled = false;
+    }
+  });
+  box.replaceChildren(el("div", { class: "empty ocr-offer" }, [
+    el("b", { text: "This PDF is a scanned image" }),
+    el("span", { text: "It has no selectable text, so Kowari can't read its sections directly. Text recognition (OCR) can read it in your browser. The first run downloads about 15 MB, then each page takes a few seconds." }),
+    button,
+    status,
+  ]));
+}
+
 function renderSections(paper, result, box) {
   box.replaceChildren();
+  if (result.needsOcr) return renderOcrOffer(paper, result, box);
   if (result.error) {
+    const links = (paper.fulltext || []).filter((f) => f.kind === "pdf").map((f) => el("a", { class: "btn btn-ghost btn-sm", href: f.url, target: "_blank", rel: "noopener noreferrer", text: `Open ${f.label}` }));
     box.appendChild(el("div", { class: "empty" }, [
       el("b", { text: "Couldn't read the full text" }),
       el("ul", { class: "error-list" }, result.error.map((e) => el("li", { text: e }))),
+      links.length ? el("div", { class: "card-actions" }, links) : null,
     ]));
     return;
   }
@@ -66,7 +97,7 @@ function renderSections(paper, result, box) {
   box.append(
     block("Conclusion", result.conclusion, "conclusion"),
     block("Next steps", result.nextSteps, "next"),
-    el("p", { class: "hint", text: `Parsed from ${result.source}${result.pages ? ` (${result.pages} pages)` : ""}.` })
+    el("p", { class: "hint", text: `Parsed from ${result.source}${result.pages ? ` (${result.pages} pages)` : ""}.${result.ocr ? " Recognised text can contain mistakes; check against the PDF." : ""}` })
   );
   if (result.outline && result.outline.length) {
     box.appendChild(el("details", { class: "outline" }, [
@@ -82,7 +113,7 @@ async function loadSections(paper, box) {
   const status = el("p", { class: "muted loading-line", text: "Finding the full text…" });
   box.replaceChildren(status);
   const result = await findSections(paper, (msg) => (status.textContent = msg));
-  if (!result.error) writeCache(paper.id, result);
+  if (!result.error && !result.needsOcr) writeCache(paper.id, result);
   renderSections(paper, result, box);
 }
 
@@ -112,7 +143,8 @@ function render(data) {
   const sectionsBox = el("div", { class: "key-sections" });
 
   main.removeAttribute("aria-busy");
-  main.replaceChildren(
+  // Optional parts are null when missing; replaceChildren would print them as "null"
+  main.replaceChildren(...[
     el("a", { class: "back-link", href: "/research", html: icon("left") + "Research" }),
     el("h1", { class: "paper-h1", text: paper.title }),
     el("p", { class: "paper-meta", text: [paper.date || paper.year, paper.venue, paper.citations != null ? `${paper.citations.toLocaleString()} citations` : ""].filter(Boolean).join(" · ") }),
@@ -122,8 +154,8 @@ function render(data) {
     section("Abstract", [paper.abstract ? el("p", { class: "abstract-text", text: paper.abstract }) : el("p", { class: "muted", text: "No abstract is available from the sources." })]),
     summary ? el("details", { class: "tldr" }, [el("summary", { html: icon("spark") + "Show TL;DR" }), el("p", { text: summary }), el("p", { class: "hint", text: paper.hf && paper.hf.aiSummary ? "AI summary from Hugging Face Papers." : "TL;DR from Semantic Scholar." })]) : null,
     keywords.length ? section("Keywords", [el("div", { class: "tags" }, keywords.map((k) => el("a", { class: "tag", href: `/research?q=${encodeURIComponent(k)}`, text: k })))]) : null,
-    section("Conclusion & next steps", [sectionsBox], "key-wrap")
-  );
+    section("Conclusion & next steps", [sectionsBox], "key-wrap"),
+  ].filter(Boolean));
 
   // Sidebar
   const cards = [];
