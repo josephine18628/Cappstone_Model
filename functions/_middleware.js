@@ -1,0 +1,28 @@
+// Guards the app pages and rejects cross-site writes to the API.
+// Only runs on the paths listed in src/_routes.json.
+import { json, getSessionUser } from "../lib/auth.js";
+
+const PROTECTED = new Set(["/dashboard", "/dashboard.html"]);
+const GUEST_ONLY = new Set(["/login", "/login.html", "/signup", "/signup.html"]);
+
+export async function onRequest({ request, env, next }) {
+  const url = new URL(request.url);
+  const path = url.pathname.length > 1 ? url.pathname.replace(/\/$/, "") : url.pathname;
+
+  if (path.startsWith("/api/") && request.method !== "GET" && request.method !== "HEAD") {
+    if (request.headers.get("Origin") !== url.origin) return json({ error: "Cross-site request blocked." }, 403);
+  }
+
+  const isProtected = PROTECTED.has(path);
+  if (isProtected || GUEST_ONLY.has(path)) {
+    const user = await getSessionUser(request, env);
+    if (isProtected && !user) return Response.redirect(new URL("/login", url).toString(), 302);
+    if (!isProtected && user) return Response.redirect(new URL("/dashboard", url).toString(), 302);
+  }
+
+  const response = await next();
+  if (!isProtected) return response;
+  const privateResponse = new Response(response.body, response);
+  privateResponse.headers.set("Cache-Control", "private, no-store");
+  return privateResponse;
+}
