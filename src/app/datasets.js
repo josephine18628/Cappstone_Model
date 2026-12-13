@@ -10,9 +10,9 @@
 
   var SOURCES = [
     ["worldbank", "World Bank"], ["kaggle", "Kaggle"], ["huggingface", "Hugging Face"], ["zenodo", "Zenodo"],
-    ["dataverse", "Harvard Dataverse"], ["figshare", "Figshare"], ["datacite", "DataCite"],
+    ["dataverse", "Harvard Dataverse"], ["figshare", "Figshare"], ["datacite", "DataCite"], ["datagov", "Data.gov"],
   ];
-  var SLOW = ["dataverse", "datacite", "huggingface"];
+  var SLOW = ["dataverse", "datacite", "huggingface", "datagov"];
   var EXAMPLES = ["malaria incidence", "maternal mortality", "crop yields Africa", "air quality", "mobile money adoption", "student performance"];
   var params = new URLSearchParams(location.search);
   var selected = new Set((params.get("sources") || "").split(",").filter(Boolean));

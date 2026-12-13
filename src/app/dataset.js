@@ -104,6 +104,7 @@
 
     var actions = [
       el("a", { class: "btn btn-accent btn-sm", href: d.url, target: "_blank", rel: "noopener noreferrer", html: icon("link") + "Open on " + d.sourceLabel }),
+      d.sourcePage ? el("a", { class: "btn btn-ghost btn-sm", href: d.sourcePage, target: "_blank", rel: "noopener noreferrer", html: icon("link") + "Agency page" }) : null,
       d.links && d.links.csv ? el("a", { class: "btn btn-ghost btn-sm", href: d.links.csv, target: "_blank", rel: "noopener noreferrer", html: icon("download") + "CSV" }) : null,
       d.links && d.links.excel ? el("a", { class: "btn btn-ghost btn-sm", href: d.links.excel, target: "_blank", rel: "noopener noreferrer", html: icon("download") + "Excel" }) : null,
       saveBtn,
