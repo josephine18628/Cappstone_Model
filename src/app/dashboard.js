@@ -37,6 +37,41 @@
     if (team.members.length || team.invites.length) markDone("team");
   }).catch(function () {});
 
+  // Upcoming milestones, or the usual capstone path when nothing is planned yet
+  K.api("/api/milestones/upcoming").then(function (res) {
+    var box = document.querySelector("[data-upcoming]");
+    box.replaceChildren();
+    if (res.total) {
+      document.querySelector("[data-ms-note]").textContent = res.done + " of " + res.total + " milestones done";
+    }
+    if (!res.upcoming.length) {
+      var path = ["Topic selection", "Project proposal", "Literature review", "Methodology & build", "Final report & defense"];
+      box.append(K.el("p", { class: "muted", text: res.total ? "Everything's done. Well done!" : "No deadlines yet. The usual capstone path:" }));
+      if (!res.total) {
+        box.append(K.el("ol", { class: "plain-steps" }, path.map(function (p) { return K.el("li", { text: p }); })));
+        box.append(K.el("a", { class: "btn btn-accent btn-sm", href: "/milestones", html: K.icon("spark") + "Plan your milestones" }));
+      }
+      return;
+    }
+    var now = new Date();
+    var start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    res.upcoming.forEach(function (m) {
+      var when = "No date";
+      var tone = "";
+      if (m.dueDate) {
+        var p = m.dueDate.split("-").map(Number);
+        var days = Math.round((new Date(p[0], p[1] - 1, p[2]) - start) / 86400000);
+        when = days < 0 ? -days + " day" + (days === -1 ? "" : "s") + " overdue" : days === 0 ? "Due today" : days === 1 ? "Tomorrow" : "in " + days + " days";
+        tone = days < 0 ? "late" : days <= 7 ? "soon" : "";
+      }
+      box.append(K.el("a", { class: "upcoming-row", href: "/milestones?project=" + encodeURIComponent(m.projectId) }, [
+        K.el("b", { text: m.title }),
+        K.el("span", { class: "ms-due " + tone, text: when }),
+        K.el("span", { class: "muted", text: m.projectTitle }),
+      ]));
+    });
+  }).catch(function () {});
+
   K.papers.loadLibrary().then(function (lib) {
     var count = lib.bookmarks.length;
     document.querySelector('[data-kpi="papers"]').textContent = String(count);

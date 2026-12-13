@@ -23,7 +23,9 @@
     "/team",
     "/team.html",
     "/projects",
-    "/projects.html"
+    "/projects.html",
+    "/milestones",
+    "/milestones.html"
   ],
   "exclude": []
 }

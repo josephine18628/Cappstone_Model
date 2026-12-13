@@ -62,7 +62,7 @@
       { icon: "bulb", label: "Ideas" },
       { icon: "doc", label: "Documents" },
     ] },
-    { title: "Project", items: [{ icon: "cal", label: "Milestones" }] },
+    { title: "Project", items: [{ page: "milestones", href: "/milestones", icon: "cal", label: "Milestones" }] },
   ];
 
   function buildSidebar(active) {

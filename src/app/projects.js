@@ -72,7 +72,9 @@
 
   function projectCard(project, shared) {
     var card = el("article", { class: "card project-card" });
-    var actions = shared ? null : el("div", { class: "card-actions" }, [
+    var milestonesLink = el("a", { class: "btn btn-ghost btn-sm", href: "/milestones?project=" + encodeURIComponent(project.id), html: icon("cal") + "Milestones" });
+    var actions = shared ? el("div", { class: "card-actions" }, [milestonesLink]) : el("div", { class: "card-actions" }, [
+      milestonesLink,
       el("button", { class: "icon-btn", type: "button", "aria-label": "Edit " + project.title, html: icon("edit"), onclick: function () { editForm(card, project); } }),
       el("button", { class: "icon-btn danger", type: "button", "aria-label": "Delete " + project.title, html: icon("trash"), onclick: function () {
         card.prepend(el("div", { class: "confirm-bar" }, [
