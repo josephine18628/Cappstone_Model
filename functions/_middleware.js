@@ -2,10 +2,10 @@
 // Only runs on the paths listed in src/_routes.json.
 import { json, getSessionUser } from "../lib/auth.js";
 
-const APP_PAGES = ["/dashboard", "/research", "/paper", "/reader", "/library", "/datasets", "/dataset", "/team", "/projects", "/milestones"];
+const APP_PAGES = ["/dashboard", "/research", "/paper", "/reader", "/library", "/datasets", "/dataset", "/team", "/projects", "/milestones", "/settings"];
 const PROTECTED = new Set(APP_PAGES.flatMap((p) => [p, `${p}.html`]));
 // API routes that need a signed-in user; handlers read it from data.user
-const PRIVATE_API = ["/api/papers/", "/api/datasets/", "/api/library/", "/api/library", "/api/team", "/api/projects", "/api/milestones"];
+const PRIVATE_API = ["/api/papers/", "/api/datasets/", "/api/library/", "/api/library", "/api/team", "/api/projects", "/api/milestones", "/api/account"];
 const GUEST_ONLY = new Set(["/login", "/login.html", "/signup", "/signup.html"]);
 // Accounts live on the custom domain; Turnstile only accepts tokens issued there
 const CANONICAL_HOST = "kowari.visiostudioworks.com";

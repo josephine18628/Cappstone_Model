@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en" data-system="loopo">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Settings | Kowari</title>
+  <link rel="shortcut icon" type="image/svg+xml" href="/assets/images/logos/favicon.svg">
+  <link rel="stylesheet" href="/app/loopo.css">
+  <link rel="stylesheet" href="/app/app.css">
+</head>
+<body>
+  <div class="app loading" data-page="settings" data-title="Settings">
+    <div class="main">
+      <main class="canvas settings">
+        <div class="page-head">
+          <div>
+            <h1>Settings</h1>
+            <p>Your profile picture, name, email and password.</p>
+          </div>
+        </div>
+
+        <section class="card avatar-card">
+          <div class="card-head"><div><h2>Profile picture</h2><p>Pick a style, then choose a picture. Shuffle for more options.</p></div></div>
+          <div class="avatar-layout">
+            <div class="avatar-current"><span class="avatar-big"></span><span class="muted small avatar-caption"></span></div>
+            <div class="avatar-pick">
+              <div class="chips avatar-styles" role="group" aria-label="Picture style"></div>
+              <div class="avatar-grid" role="radiogroup" aria-label="Pictures"></div>
+              <div class="card-actions">
+                <button class="btn btn-ghost btn-sm shuffle" type="button"><svg class="i"><use href="#i-spark"/></svg>Shuffle</button>
+                <button class="btn btn-primary btn-sm save-avatar" type="button" disabled>Save picture</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div class="grid-2">
+          <form class="card name-form">
+            <div class="card-head"><div><h2>Name</h2><p>Shown to your team and on invitations.</p></div></div>
+            <div class="alert" role="alert"></div>
+            <label class="field"><span class="field-label">Full name</span><span class="input"><input type="text" name="name" maxlength="80" autocomplete="name" required></span></label>
+            <button class="btn btn-primary btn-sm align-start" type="submit">Save name</button>
+          </form>
+
+          <form class="card email-form">
+            <div class="card-head"><div><h2>Email</h2><p>We'll send a link to the new address to confirm it's yours.</p></div></div>
+            <div class="alert" role="alert"></div>
+            <p class="current-email muted"></p>
+            <div class="pending-email"></div>
+            <label class="field"><span class="field-label">New email</span><span class="input"><input type="email" name="email" autocomplete="email" required></span></label>
+            <label class="field"><span class="field-label">Current password</span><span class="input"><input type="password" name="password" autocomplete="current-password" required></span></label>
+            <button class="btn btn-primary btn-sm align-start" type="submit">Send confirmation link</button>
+          </form>
+        </div>
+
+        <div class="grid-2">
+          <form class="card password-form">
+            <div class="card-head"><div><h2>Password</h2><p>Changing it signs you out on your other devices.</p></div></div>
+            <div class="alert" role="alert"></div>
+            <label class="field"><span class="field-label">Current password</span><span class="input"><input type="password" name="current" autocomplete="current-password" required></span></label>
+            <label class="field"><span class="field-label">New password</span><span class="input"><input type="password" name="next" autocomplete="new-password" minlength="8" maxlength="128" required></span><span class="hint">At least 8 characters.</span></label>
+            <label class="field"><span class="field-label">Confirm new password</span><span class="input"><input type="password" name="confirm" autocomplete="new-password" required></span></label>
+            <button class="btn btn-primary btn-sm align-start" type="submit">Change password</button>
+          </form>
+
+          <section class="card">
+            <div class="card-head"><div><h2>Devices</h2><p>Lost a device or used a shared computer? Sign out everywhere else.</p></div></div>
+            <button class="btn btn-ghost btn-sm align-start sign-out-others" type="button"><svg class="i"><use href="#i-logout"/></svg>Sign out of other devices</button>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="/app/shell.js"></script>
+  <script src="/app/settings.js"></script>
+</body>
+</html>

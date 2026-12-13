@@ -23,9 +23,9 @@
   function date(ms) {
     return new Date(ms).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
   }
-  function person(name, email, sub, badge) {
+  function person(name, email, sub, badge, avatar) {
     return el("div", { class: "person" }, [
-      el("span", { class: "avatar sm", text: name ? initials(name) : email[0].toUpperCase() }),
+      avatar ? K.avatarEl(avatar, name || email, "sm") : el("span", { class: "avatar sm", text: name ? initials(name) : email[0].toUpperCase() }),
       el("div", { class: "person-text" }, [el("b", { text: name || email }), el("span", { class: "muted", text: name ? email + (sub ? " · " + sub : "") : sub || "" })]),
       badge || null,
     ]);
@@ -66,7 +66,7 @@
       el("div", { class: "card-head" }, [el("div", {}, [el("h2", { text: "Invites for you" }), el("p", { text: "People who want you on their team." })])]),
     ].concat(list.map(function (inv) {
       var row = el("div", { class: "row" }, [
-        person(inv.name, inv.email, "invited you " + date(inv.createdAt)),
+        person(inv.name, inv.email, "invited you " + date(inv.createdAt), null, inv.avatar),
         el("div", { class: "card-actions" }, [
           el("button", { class: "btn btn-primary btn-sm", type: "button", text: "Accept", onclick: function () { act(K.api("/api/team/invites/" + inv.id + "/accept", { method: "POST" }), "You joined " + inv.name + "'s team"); } }),
           el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Decline", onclick: function () { act(K.api("/api/team/invites/" + inv.id + "/decline", { method: "POST" }), "Invite declined"); } }),
@@ -77,10 +77,10 @@
   }
 
   function renderMembers(members) {
-    var rows = [el("div", { class: "row" }, [person(me ? me.name : "You", me ? me.email : "", "owner", el("span", { class: "pill muted", text: "You" }))])];
+    var rows = [el("div", { class: "row" }, [person(me ? me.name : "You", me ? me.email : "", "owner", el("span", { class: "pill muted", text: "You" }), me && me.avatar)])];
     members.forEach(function (m) {
       var row = el("div", { class: "row" });
-      row.append(person(m.name, m.email, "joined " + date(m.joinedAt)), el("button", { class: "btn btn-ghost btn-sm danger", type: "button", text: "Remove", onclick: function () {
+      row.append(person(m.name, m.email, "joined " + date(m.joinedAt), null, m.avatar), el("button", { class: "btn btn-ghost btn-sm danger", type: "button", text: "Remove", onclick: function () {
         confirmRow(row, "Remove " + m.name + "? They'll also leave your projects.", "Remove", function () { act(K.api("/api/team/members/" + m.id, { method: "DELETE" }), m.name + " removed"); });
       } }));
       rows.push(row);
@@ -120,7 +120,7 @@
     membershipsCard.hidden = !list.length;
     membershipList.replaceChildren.apply(membershipList, list.map(function (m) {
       var row = el("div", { class: "row" });
-      row.append(person(m.name, m.email, "since " + date(m.joinedAt)), el("button", { class: "btn btn-ghost btn-sm danger", type: "button", text: "Leave", onclick: function () {
+      row.append(person(m.name, m.email, "since " + date(m.joinedAt), null, m.avatar), el("button", { class: "btn btn-ghost btn-sm danger", type: "button", text: "Leave", onclick: function () {
         confirmRow(row, "Leave " + m.name + "'s team?", "Leave", function () { act(K.api("/api/team/leave", { method: "POST", body: { ownerId: m.ownerId } }), "You left the team"); });
       } }));
       return row;

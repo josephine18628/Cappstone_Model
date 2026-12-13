@@ -27,7 +27,7 @@
   function memberChip(project, m, canEdit) {
     var label = m.name || m.email;
     return el("span", { class: "member-chip" + (m.status === "invited" ? " invited" : ""), title: m.email }, [
-      el("span", { class: "avatar xs", text: initials(m.name || m.email) }),
+      m.avatar ? K.avatarEl(m.avatar, m.name || m.email, "xs") : el("span", { class: "avatar xs", text: initials(m.name || m.email) }),
       el("span", { text: label }),
       m.status === "invited" ? el("span", { class: "muted", text: "invited" }) : null,
       canEdit ? el("button", { type: "button", class: "chip-x", "aria-label": "Remove " + label + " from " + project.title, html: icon("x"), onclick: function () {

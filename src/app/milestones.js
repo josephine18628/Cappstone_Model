@@ -35,6 +35,10 @@
     var p = (state.data.people || []).find(function (x) { return x.email === email; });
     return p ? p.name : email;
   }
+  function personAvatar(email) {
+    var p = (state.data.people || []).find(function (x) { return x.email === email; });
+    return p && p.avatar ? K.avatarEl(p.avatar, p.name, "xs") : el("span", { class: "avatar xs", text: initials(personName(email)) });
+  }
   function initials(text) {
     var parts = String(text).trim().split(/\s+/);
     return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
@@ -170,7 +174,7 @@
         m.description ? el("p", { class: "ms-desc", text: m.description }) : null,
         el("div", { class: "ms-meta" }, [
           due ? el("span", { class: "ms-due " + due.tone, html: icon("cal") }, [m.dueDate && !done && due.tone !== "late" ? formatDay(m.dueDate) + " · " + due.text : due.text]) : el("span", { class: "ms-due muted", text: "No date" }),
-          m.assigneeEmail ? el("span", { class: "member-chip" }, [el("span", { class: "avatar xs", text: initials(personName(m.assigneeEmail)) }), el("span", { text: personName(m.assigneeEmail) })]) : null,
+          m.assigneeEmail ? el("span", { class: "member-chip" }, [personAvatar(m.assigneeEmail), el("span", { text: personName(m.assigneeEmail) })]) : null,
         ]),
       ]),
       el("div", { class: "ms-actions" }, [status, el("button", { class: "icon-btn", type: "button", "aria-label": "Edit " + m.title, html: icon("edit"), onclick: function () { editRow(item, m); } })])

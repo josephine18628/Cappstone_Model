@@ -1,5 +1,5 @@
 // My projects and projects I've been assigned to in other people's teams
-import { json, readJson } from "../../../lib/auth.js";
+import { json, readJson, avatarOf } from "../../../lib/auth.js";
 import { STAGES, cleanText, cleanBlock } from "../../../lib/team.js";
 
 const MAX_PROJECTS = 50;
@@ -8,7 +8,7 @@ const MAX_PROJECTS = 50;
 async function membersByProject(env, ownerId, projectIds) {
   if (!projectIds.length) return {};
   const { results } = await env.DB.prepare(
-    `SELECT pm.project_id, pm.email, u.id AS user_id, u.name,
+    `SELECT pm.project_id, pm.email, u.id AS user_id, u.name, u.avatar_style, u.avatar_seed,
        EXISTS (SELECT 1 FROM team_members t WHERE t.owner_id = ?1 AND t.member_id = u.id) AS on_team,
        EXISTS (SELECT 1 FROM invites i WHERE i.owner_id = ?1 AND i.email = pm.email AND i.status = 'pending') AS invited
      FROM project_members pm LEFT JOIN users u ON u.email = pm.email
@@ -18,7 +18,7 @@ async function membersByProject(env, ownerId, projectIds) {
   for (const r of results) {
     const status = r.on_team ? "member" : r.invited ? "invited" : "removed";
     if (status === "removed") continue;
-    (map[r.project_id] ||= []).push({ email: r.email, name: r.on_team ? r.name : null, status });
+    (map[r.project_id] ||= []).push({ email: r.email, name: r.on_team ? r.name : null, avatar: r.on_team ? avatarOf({ ...r, id: r.user_id }) : null, status });
   }
   return map;
 }

@@ -79,7 +79,7 @@
     aside.id = "sidebar";
     aside.innerHTML =
       '<a class="logo" href="/dashboard"><img src="/assets/images/logos/favicon.svg" alt="">Kowari</a>' + groups +
-      '<nav class="nav-group sidebar-foot"><a class="nav-item" href="/contact.html">' + icon("help") + 'Help &amp; support</a><a class="nav-item" aria-disabled="true">' + icon("gear") + 'Settings<span class="soon">Soon</span></a></nav>';
+      '<nav class="nav-group sidebar-foot"><a class="nav-item" href="/contact.html">' + icon("help") + 'Help &amp; support</a><a class="nav-item' + (active === "settings" ? ' active" aria-current="page' : "") + '" href="/settings">' + icon("gear") + "Settings</a></nav>";
     return aside;
   }
 
@@ -93,9 +93,34 @@
       '<form class="search" action="/research" role="search">' + icon("search") + '<input type="search" name="q" placeholder="Search papers" aria-label="Search papers"></form>' +
       '<div class="user-menu"><button class="avatar" type="button" aria-haspopup="true" aria-expanded="false" data-user="initials">··</button>' +
       '<div class="dropdown" role="menu"><div class="who"><b data-user="name">&nbsp;</b><span data-user="email">&nbsp;</span></div>' +
+      '<a class="menu-link" role="menuitem" href="/settings">' + icon("gear") + "Settings</a>" +
       '<button type="button" role="menuitem" data-logout>' + icon("logout") + "Log out</button></div></div>";
     header.querySelector(".crumbs b").textContent = crumb;
     return header;
+  }
+
+  // DiceBear profile pictures (https://www.dicebear.com); the server stores only { style, seed }
+  var AVATAR_BG = "b6e3f4,c0aede,d1d4f9,ffd5dc,ffdfbf,c3f53c";
+  function avatarUrl(avatar, size) {
+    if (!avatar || !avatar.style) return "";
+    return "https://api.dicebear.com/9.x/" + encodeURIComponent(avatar.style) + "/svg?seed=" + encodeURIComponent(avatar.seed) + "&size=" + (size || 64) + "&backgroundColor=" + AVATAR_BG;
+  }
+
+  // An <img> profile picture that falls back to initials if DiceBear can't be reached
+  function avatarEl(avatar, name, className) {
+    var parts = String(name || "?").trim().split(/\s+/);
+    var initials = (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
+    var holder = document.createElement("span");
+    holder.className = "avatar " + (className || "");
+    holder.textContent = initials;
+    if (avatar && avatar.style) {
+      var img = document.createElement("img");
+      img.alt = "";
+      img.src = avatarUrl(avatar, 96);
+      img.loading = "lazy";
+      img.onload = function () { holder.textContent = ""; holder.appendChild(img); holder.classList.add("has-img"); };
+    }
+    return holder;
   }
 
   async function api(path, options) {
@@ -169,6 +194,7 @@
     app.insertBefore(buildSidebar(app.getAttribute("data-page")), main);
     main.insertBefore(buildTopbar(app.getAttribute("data-title") || ""), main.firstChild);
 
+    var avatar = main.querySelector(".avatar");
     userPromise.then(function (user) {
       if (!user) return;
       var parts = user.name.trim().split(/\s+/);
@@ -181,10 +207,16 @@
       document.querySelectorAll("[data-user]").forEach(function (node) {
         node.textContent = values[node.getAttribute("data-user")];
       });
+      // Profile picture in the top bar
+      if (user.avatar) {
+        var img = document.createElement("img");
+        img.alt = "";
+        img.src = avatarUrl(user.avatar, 96);
+        img.onload = function () { avatar.textContent = ""; avatar.appendChild(img); avatar.classList.add("has-img"); };
+      }
       app.classList.remove("loading");
     });
 
-    var avatar = main.querySelector(".avatar");
     var dropdown = main.querySelector(".dropdown");
     avatar.addEventListener("click", function (event) {
       event.stopPropagation();
@@ -209,6 +241,6 @@
     });
   }
 
-  window.Kowari = { api: api, toast: toast, el: el, icon: icon, user: userPromise };
+  window.Kowari = { api: api, toast: toast, el: el, icon: icon, user: userPromise, avatarUrl: avatarUrl, avatarEl: avatarEl };
   mount();
 })();

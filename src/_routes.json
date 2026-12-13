@@ -25,7 +25,9 @@
     "/projects",
     "/projects.html",
     "/milestones",
-    "/milestones.html"
+    "/milestones.html",
+    "/settings",
+    "/settings.html"
   ],
   "exclude": []
 }
