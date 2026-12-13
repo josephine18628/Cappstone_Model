@@ -12,5 +12,8 @@
   "dependencies": {
     "bootstrap": "^5.3.3",
     "jquery": "^3.6.3"
+  },
+  "scripts": {
+    "stamp": "node scripts/stamp-assets.mjs"
   }
 }

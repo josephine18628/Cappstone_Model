@@ -89,7 +89,7 @@ cd collab && npx wrangler deploy                        # when collab/ changes
 cd mailer && npx wrangler deploy                        # when mailer/ changes
 ```
 
-Files under `/app/*` are served with `Cache-Control: no-cache`, so browsers pick up each deploy. The asset links in the HTML also carry a `?v=` tag, which can be bumped to force a refresh.
+**Before pushing front-end changes, run `npm run stamp`.** It gives every `/app/` asset link a new `?v=` tag. The custom domain's zone tells browsers to cache files for 4 hours, so without a new tag a fresh page can load yesterday's scripts and break. `src/_headers` asks for `no-cache` on `/app/*`, but the zone's Browser Cache TTL setting currently overrides it. Setting that to "Respect existing headers" would make the stamp optional.
 
 ## Configuration
 
