@@ -127,8 +127,9 @@
           results.append(el("button", { type: "button", role: "option", class: "school-option", onclick: function () { state.school = s; query.value = ""; results.replaceChildren(); showPicked(); } },
             [el("b", { text: s.name }), el("small", { text: [s.country, s.added ? "added by Kowari users" : null].filter(Boolean).join(" · ") })]));
         });
-        var exact = data.schools.some(function (s) { return s.name.toLowerCase() === q.toLowerCase(); });
-        if (!exact && q.length >= 3) {
+        // Offer "Add" only when nothing listed already contains what was typed, to avoid duplicates
+        var listed = data.schools.some(function (s) { return s.name.toLowerCase().indexOf(q.toLowerCase()) > -1; });
+        if (!listed && q.length >= 3) {
           results.append(el("button", { type: "button", class: "school-option add", onclick: async function () {
             try {
               var res = await api("/api/schools", { method: "POST", body: JSON.stringify({ name: q, countryCode: state.country }) });
