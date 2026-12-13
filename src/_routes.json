@@ -15,7 +15,11 @@
     "/reader",
     "/reader.html",
     "/library",
-    "/library.html"
+    "/library.html",
+    "/datasets",
+    "/datasets.html",
+    "/dataset",
+    "/dataset.html"
   ],
   "exclude": []
 }

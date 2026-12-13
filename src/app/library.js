@@ -10,6 +10,16 @@
   var newForm = document.querySelector(".lib-new");
 
   var data = { bookmarks: [], collections: [] };
+  var kind = "all";
+  var kinds = el("div", { class: "lib-kinds", role: "group", "aria-label": "Show" });
+  document.querySelector(".lib-filter").after(kinds);
+
+  // All / Papers / Datasets
+  function renderKinds() {
+    kinds.replaceChildren.apply(kinds, [["all", "All"], ["papers", "Papers"], ["datasets", "Datasets"]].map(function (k) {
+      return el("button", { type: "button", class: "chip" + (kind === k[0] ? " on" : ""), "aria-pressed": String(kind === k[0]), text: k[1], onclick: function () { kind = k[0]; render(); } });
+    }));
+  }
   var active = new URLSearchParams(location.search).get("collection") || "all";
 
   function select(id) {
@@ -30,7 +40,7 @@
   function renderHead(collection) {
     head.replaceChildren();
     if (!collection) {
-      head.append(el("h2", { text: "All saved papers" }));
+      head.append(el("h2", { text: "Everything saved" }));
       return;
     }
     var actions = el("div", { class: "card-actions" }, [
@@ -87,17 +97,21 @@
     var q = filter.value.trim().toLowerCase();
     var list = data.bookmarks.filter(function (b) {
       if (collection && b.collections.indexOf(collection.id) === -1) return false;
+      var isDataset = b.paper.kind === "dataset";
+      if (kind === "papers" && isDataset) return false;
+      if (kind === "datasets" && !isDataset) return false;
       if (!q) return true;
-      return (b.paper.title + " " + (b.paper.authors || []).join(" ") + " " + (b.paper.venue || "")).toLowerCase().indexOf(q) !== -1;
+      return (b.paper.title + " " + (b.paper.authors || []).join(" ") + " " + (b.paper.venue || b.paper.publisher || "")).toLowerCase().indexOf(q) !== -1;
     });
+    renderKinds();
 
     results.replaceChildren();
     if (!list.length) {
       results.append(el("div", { class: "empty" }, q
         ? [el("b", { text: "No matches" }), "No saved papers match “" + filter.value + "”."]
         : collection
-          ? [el("b", { text: "This collection is empty" }), "Open a paper and use Collections to add it here."]
-          : [el("b", { text: "Nothing saved yet" }), el("span", {}, ["Search for papers and press Save to build your library. ", el("a", { href: "/research", text: "Start searching" })])]));
+          ? [el("b", { text: "This collection is empty" }), "Open a paper or dataset and use Collections to add it here."]
+          : [el("b", { text: "Nothing saved yet" }), el("span", {}, ["Search for papers or datasets and press Save to build your library. ", el("a", { href: "/research", text: "Find papers" }), " · ", el("a", { href: "/datasets", text: "Find datasets" })])]));
       return;
     }
     list.forEach(function (b) {
@@ -112,7 +126,7 @@
           await load();
         } catch (err) { K.toast(err.message); }
       } })] : [];
-      var card = K.papers.paperCard(b.paper, { saved: true, extraActions: extra });
+      var card = K.papers.itemCard(b.paper, { saved: true, extraActions: extra });
       if (chips.length) card.insertBefore(el("div", { class: "tags" }, chips), card.querySelector(".paper-foot"));
       results.append(card);
     });

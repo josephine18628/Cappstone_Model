@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" data-system="loopo">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Datasets | Kowari</title>
+  <link rel="shortcut icon" type="image/svg+xml" href="/assets/images/logos/favicon.svg">
+  <link rel="stylesheet" href="/app/loopo.css">
+  <link rel="stylesheet" href="/app/app.css">
+</head>
+<body>
+  <div class="app loading" data-page="datasets" data-title="Datasets">
+    <div class="main">
+      <main class="canvas">
+        <div class="page-head">
+          <div>
+            <h1>Datasets</h1>
+            <p>Find data for your project across World Bank Data360, Kaggle, Hugging Face, Zenodo, Harvard Dataverse, Figshare and DataCite.</p>
+          </div>
+        </div>
+        <form class="big-search" role="search">
+          <span class="input"><svg class="i"><use href="#i-search"/></svg><input type="search" name="q" placeholder="Search datasets, e.g. malaria incidence, crop yields, air quality" aria-label="Search datasets" autocomplete="off"></span>
+          <button class="btn btn-accent" type="submit">Search</button>
+        </form>
+        <div class="chips" role="group" aria-label="Sources"></div>
+        <p class="source-status" aria-live="polite"></p>
+        <section class="results" aria-live="polite"></section>
+      </main>
+    </div>
+  </div>
+  <script src="/app/shell.js"></script>
+  <script src="/app/papers-ui.js"></script>
+  <script src="/app/datasets.js"></script>
+</body>
+</html>

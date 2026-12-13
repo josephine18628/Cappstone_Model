@@ -88,6 +88,48 @@
     ]);
   }
 
+  function formatBytes(n) {
+    if (!n && n !== 0) return "";
+    var units = ["B", "KB", "MB", "GB", "TB"];
+    var i = 0;
+    while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
+    return (i ? n.toFixed(n < 10 ? 1 : 0) : n) + " " + units[i];
+  }
+
+  function datasetUrl(id) {
+    return "/dataset?id=" + encodeURIComponent(id);
+  }
+
+  function datasetMeta(d) {
+    var bits = [];
+    if (d.publisher) bits.push(d.publisher);
+    if (d.year) bits.push(String(d.year));
+    if (d.size) bits.push(formatBytes(d.size));
+    if (d.downloads) bits.push(d.downloads.toLocaleString() + " downloads");
+    return bits.join(" · ");
+  }
+
+  function datasetCard(d, options) {
+    options = options || {};
+    var badges = [el("span", { class: "src-badge ds", text: d.sourceLabel || d.source })];
+    if (d.license) badges.push(el("span", { class: "src-badge", text: d.license }));
+    if (d.unit) badges.push(el("span", { class: "src-badge", text: d.unit }));
+    var actions = [saveButton(d, options.saved || false), collectButton(d)];
+    if (options.extraActions) actions = actions.concat(options.extraActions);
+    return el("article", { class: "paper-card dataset-card" }, [
+      el("div", { class: "kind-label", html: icon("database") + "Dataset" }),
+      el("a", { class: "paper-title", href: datasetUrl(d.id), text: d.title }),
+      datasetMeta(d) ? el("p", { class: "paper-meta", text: datasetMeta(d) }) : null,
+      d.description ? el("p", { class: "paper-abstract", text: d.description }) : null,
+      el("div", { class: "paper-foot" }, [el("div", { class: "badges" }, badges), el("div", { class: "card-actions" }, actions)]),
+    ]);
+  }
+
+  // Library items can be papers or datasets
+  function itemCard(item, options) {
+    return item.kind === "dataset" ? datasetCard(item, options) : paperCard(item, options);
+  }
+
   // Modal to put a paper into collections (creating them as needed)
   function openCollectionPicker(paper) {
     var overlay = el("div", { class: "modal-backdrop" });
@@ -179,5 +221,10 @@
     collectButton: collectButton,
     openCollectionPicker: openCollectionPicker,
     bibtex: bibtex,
+    datasetCard: datasetCard,
+    datasetUrl: datasetUrl,
+    datasetMeta: datasetMeta,
+    itemCard: itemCard,
+    formatBytes: formatBytes,
   };
 })();

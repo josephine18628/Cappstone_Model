@@ -32,6 +32,9 @@
     trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
     zoomin: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M8 11h6M11 8v6"/>',
     zoomout: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M8 11h6"/>',
+    database: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
+    download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+    chart: '<path d="M4 20V4M4 20h16M8 16l4-5 3 3 5-7"/>',
     hf: '<circle cx="12" cy="12" r="9"/><path d="M8.5 10h.01M15.5 10h.01M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2"/>',
   };
 
@@ -52,6 +55,7 @@
     { title: "Workspace", items: [
       { page: "dashboard", href: "/dashboard", icon: "grid", label: "Overview" },
       { page: "research", href: "/research", icon: "search", label: "Research" },
+      { page: "datasets", href: "/datasets", icon: "database", label: "Datasets" },
       { page: "library", href: "/library", icon: "bookmark", label: "Library" },
       { icon: "bulb", label: "Ideas" },
       { icon: "doc", label: "Documents" },

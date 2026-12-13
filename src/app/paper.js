@@ -169,7 +169,10 @@ function render(data) {
     const counts = paper.hf.counts || {};
     const group = (label, kind, list, total) => el("div", { class: "hf-group" }, [
       el("div", { class: "side-row" }, [label, el("span", { class: "muted", text: String(total || 0) })]),
-      ...(list || []).slice(0, 3).map((r) => externalLink(`https://huggingface.co/${kind}${r.id}`, r.id, "hf-link")),
+      // Datasets open inside Kowari; models and Spaces link to Hugging Face
+      ...(list || []).slice(0, 3).map((r) => kind === "datasets/"
+        ? el("a", { class: "hf-link", href: K.papers.datasetUrl(`huggingface:${r.id}`), text: r.id })
+        : externalLink(`https://huggingface.co/${kind}${r.id}`, r.id, "hf-link")),
     ]);
     cards.push(sideCard("Hugging Face", "hf", [
       group("Models", "", paper.hf.models, counts.models),
