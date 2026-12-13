@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" data-system="loopo">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Team | Kowari</title>
+  <link rel="shortcut icon" type="image/svg+xml" href="/assets/images/logos/favicon.svg">
+  <link rel="stylesheet" href="/app/loopo.css">
+  <link rel="stylesheet" href="/app/app.css">
+</head>
+<body>
+  <div class="app loading" data-page="team" data-title="Team">
+    <div class="main">
+      <main class="canvas">
+        <div class="page-head">
+          <div>
+            <h1>Team</h1>
+            <p>Invite classmates or your supervisor now, and add them to projects whenever you're ready.</p>
+          </div>
+        </div>
+        <section class="incoming"></section>
+        <div class="grid-2">
+          <section class="card">
+            <div class="card-head"><div><h2>Invite someone</h2><p>They'll get an email from kowari@visiostudioworks.com.</p></div></div>
+            <form class="invite-form">
+              <div class="alert" role="alert"></div>
+              <label class="field">
+                <span class="field-label">Email</span>
+                <span class="input"><svg class="i"><use href="#i-users"/></svg><input type="email" name="email" placeholder="classmate@university.edu" autocomplete="off" required></span>
+              </label>
+              <div class="invite-projects"></div>
+              <button class="btn btn-primary" type="submit">Send invite</button>
+              <div class="invite-result" aria-live="polite"></div>
+            </form>
+          </section>
+          <section class="card">
+            <div class="card-head"><div><h2>Your team</h2><p>People who accepted your invite.</p></div></div>
+            <div class="member-list"></div>
+            <div class="pending-wrap"></div>
+          </section>
+        </div>
+        <section class="card memberships-card" hidden>
+          <div class="card-head"><div><h2>Teams you're in</h2><p>Other people's teams you've joined.</p></div></div>
+          <div class="membership-list"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script src="/app/shell.js"></script>
+  <script src="/app/team.js"></script>
+</body>
+</html>

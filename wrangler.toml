@@ -11,3 +11,8 @@ migrations_dir = "migrations"
 # Frontend hostnames Turnstile tokens must come from (local dev overrides this in .dev.vars)
 [vars]
 TURNSTILE_HOSTNAMES = "kowari.visiostudioworks.com"
+
+# Private mail Worker (mailer/) that sends invites from kowari@visiostudioworks.com
+[[services]]
+binding = "MAILER"
+service = "kowari-mailer"

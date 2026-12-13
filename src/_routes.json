@@ -19,7 +19,11 @@
     "/datasets",
     "/datasets.html",
     "/dataset",
-    "/dataset.html"
+    "/dataset.html",
+    "/team",
+    "/team.html",
+    "/projects",
+    "/projects.html"
   ],
   "exclude": []
 }

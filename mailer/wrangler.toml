@@ -1,0 +1,11 @@
+# Sends Kowari's transactional email. Only reachable from the Pages app through a service binding:
+# no workers.dev URL and no routes, so nothing on the internet can call it directly.
+name = "kowari-mailer"
+main = "worker.js"
+compatibility_date = "2026-06-01"
+workers_dev = false
+preview_urls = false
+
+[[send_email]]
+name = "EMAIL"
+allowed_sender_addresses = ["kowari@visiostudioworks.com"]

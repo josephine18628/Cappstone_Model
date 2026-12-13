@@ -7,6 +7,22 @@
   var submit = form.querySelector("button[type=submit]");
   var submitText = submit.textContent;
   var field = function (name) { return form.elements.namedItem(name); };
+
+  // Where to go after signing in, e.g. back to an invite link. Only paths on this site are allowed.
+  function nextPath() {
+    var next = new URLSearchParams(location.search).get("next") || "";
+    return /^\/(?![\/\\])/.test(next) ? next : "/dashboard";
+  }
+
+  // Keep the destination when switching between log in and sign up
+  var next = new URLSearchParams(location.search).get("next");
+  if (next) {
+    document.querySelectorAll(".auth-switch a").forEach(function (a) {
+      a.href = a.getAttribute("href") + "?next=" + encodeURIComponent(next);
+    });
+    var hint = new URLSearchParams(location.search).get("email");
+    if (hint && field("email") && !field("email").value) field("email").value = hint;
+  }
   var slot = form.querySelector(".turnstile");
   var widgetId = null;
 
@@ -88,7 +104,7 @@
       });
       var body = await res.json().catch(function () { return {}; });
       if (res.ok) {
-        window.location.href = "/dashboard";
+        window.location.href = nextPath();
         return;
       }
       showError(body.error || "Something went wrong. Please try again.", body.field);

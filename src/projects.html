@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-system="loopo">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Projects | Kowari</title>
+  <link rel="shortcut icon" type="image/svg+xml" href="/assets/images/logos/favicon.svg">
+  <link rel="stylesheet" href="/app/loopo.css">
+  <link rel="stylesheet" href="/app/app.css">
+</head>
+<body>
+  <div class="app loading" data-page="projects" data-title="Projects">
+    <div class="main">
+      <main class="canvas">
+        <div class="page-head">
+          <div>
+            <h1>Projects</h1>
+            <p>Your capstone projects and ideas, and who's working on each.</p>
+          </div>
+          <button class="btn btn-accent new-project-btn" type="button"><svg class="i"><use href="#i-plus"/></svg>New project</button>
+        </div>
+        <form class="card project-form" hidden>
+          <div class="card-head"><div><h2>New project</h2><p>Start with an idea; you can change everything later.</p></div></div>
+          <div class="alert" role="alert"></div>
+          <label class="field"><span class="field-label">Title</span><span class="input"><input type="text" name="title" maxlength="140" placeholder="e.g. Low-cost IoT sensors for solar microgrids" required></span></label>
+          <label class="field"><span class="field-label">Description <span class="muted">(optional)</span></span><textarea name="description" rows="3" maxlength="2000" placeholder="What problem does it solve? What will you build or study?"></textarea></label>
+          <label class="field"><span class="field-label">Stage</span><select name="stage"></select></label>
+          <div class="card-actions"><button class="btn btn-primary" type="submit">Create project</button><button class="btn btn-ghost cancel" type="button">Cancel</button></div>
+        </form>
+        <section class="project-list" aria-live="polite"></section>
+        <section class="shared-wrap"></section>
+      </main>
+    </div>
+  </div>
+  <script src="/app/shell.js"></script>
+  <script src="/app/projects.js"></script>
+</body>
+</html>

@@ -57,9 +57,10 @@
       { page: "research", href: "/research", icon: "search", label: "Research" },
       { page: "datasets", href: "/datasets", icon: "database", label: "Datasets" },
       { page: "library", href: "/library", icon: "bookmark", label: "Library" },
+      { page: "projects", href: "/projects", icon: "folder", label: "Projects" },
+      { page: "team", href: "/team", icon: "users", label: "Team" },
       { icon: "bulb", label: "Ideas" },
       { icon: "doc", label: "Documents" },
-      { icon: "users", label: "Team" },
     ] },
     { title: "Project", items: [{ icon: "cal", label: "Milestones" }] },
   ];
