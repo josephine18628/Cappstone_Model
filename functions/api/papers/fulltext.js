@@ -12,14 +12,13 @@ const TYPES = {
   pdf: { accept: "application/pdf", contentType: "application/pdf", ok: /pdf|octet-stream/i, timeout: 25000 },
 };
 
-const words = (s) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length > 2);
+const normalizeText = (s) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, " ").trim();
 
-// Most of the title's words appear together in the text (tolerates line breaks and punctuation)
+// The title (or, for long titles, its first eight words) appears as a phrase; line breaks and punctuation are ignored
 function titleAppears(title, text) {
-  const wanted = words(title);
-  if (!wanted.length) return true;
-  const have = new Set(words(text));
-  return wanted.filter((w) => have.has(w)).length / wanted.length >= 0.8;
+  const words = normalizeText(title).split(" ").filter(Boolean);
+  if (words.length < 2) return true;
+  return normalizeText(text).includes(words.slice(0, 8).join(" "));
 }
 
 export async function onRequestGet({ request, env }) {
