@@ -7,6 +7,23 @@
   var submit = form.querySelector("button[type=submit]");
   var submitText = submit.textContent;
   var field = function (name) { return form.elements.namedItem(name); };
+  var slot = form.querySelector(".turnstile");
+  var widgetId = null;
+
+  // Called by the Turnstile script once it loads (render=explicit)
+  window.onTurnstileLoad = function () {
+    widgetId = window.turnstile.render(slot, {
+      sitekey: slot.getAttribute("data-sitekey"),
+      action: mode,
+      theme: "light",
+      size: "flexible",
+    });
+  };
+
+  // Tokens are single-use, so get a fresh one before any retry
+  function resetTurnstile() {
+    if (widgetId !== null) window.turnstile.reset(widgetId);
+  }
 
   form.querySelectorAll(".toggle").forEach(function (btn) {
     btn.addEventListener("click", function () {
@@ -57,6 +74,9 @@
     var problem = validate(data);
     if (problem) return showError(problem[0], problem[1]);
 
+    data.turnstileToken = widgetId !== null ? window.turnstile.getResponse(widgetId) : "";
+    if (!data.turnstileToken) return showError("Please complete the security check below.");
+
     submit.disabled = true;
     submit.textContent = mode === "signup" ? "Creating account…" : "Logging in…";
     try {
@@ -75,6 +95,7 @@
     } catch (err) {
       showError("Can't reach Kowari right now. Check your connection and try again.");
     }
+    resetTurnstile();
     submit.disabled = false;
     submit.textContent = submitText;
   });

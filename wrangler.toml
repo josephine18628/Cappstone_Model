@@ -7,3 +7,7 @@ binding = "DB"
 database_name = "kowari-auth"
 database_id = "75d1034b-7a8f-49d5-8c21-6ffb228057fd"
 migrations_dir = "migrations"
+
+# Frontend hostnames Turnstile tokens must come from (local dev overrides this in .dev.vars)
+[vars]
+TURNSTILE_HOSTNAMES = "kowari.visiostudioworks.com"

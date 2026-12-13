@@ -204,3 +204,5 @@ svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor;
   .kpis { grid-template-columns: 1fr; }
   .step { flex-wrap: wrap; }
 }
+
+.turnstile { min-height: 65px; }

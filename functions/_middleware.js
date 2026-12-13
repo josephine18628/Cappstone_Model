@@ -4,6 +4,9 @@ import { json, getSessionUser } from "../lib/auth.js";
 
 const PROTECTED = new Set(["/dashboard", "/dashboard.html"]);
 const GUEST_ONLY = new Set(["/login", "/login.html", "/signup", "/signup.html"]);
+// Accounts live on the custom domain; Turnstile only accepts tokens issued there
+const CANONICAL_HOST = "kowari.visiostudioworks.com";
+const PAGES_HOST = "kowari.pages.dev";
 
 export async function onRequest({ request, env, next }) {
   const url = new URL(request.url);
@@ -14,6 +17,9 @@ export async function onRequest({ request, env, next }) {
   }
 
   const isProtected = PROTECTED.has(path);
+  if (url.hostname === PAGES_HOST && (isProtected || GUEST_ONLY.has(path))) {
+    return Response.redirect(`https://${CANONICAL_HOST}${url.pathname}${url.search}`, 302);
+  }
   if (isProtected || GUEST_ONLY.has(path)) {
     const user = await getSessionUser(request, env);
     if (isProtected && !user) return Response.redirect(new URL("/login", url).toString(), 302);

@@ -53,6 +53,7 @@
             <span class="input"><svg class="i"><use href="#i-lock"/></svg><input type="password" name="password" placeholder="Create a password" autocomplete="new-password" minlength="8" maxlength="128" required><button type="button" class="toggle" aria-label="Show password"><svg class="i"><use href="#i-eye"/></svg></button></span>
             <span class="hint">At least 8 characters.</span>
           </label>
+          <div class="turnstile" data-sitekey="0x4AAAAAAGtvhZZMkUu_fVNj"></div>
           <button class="btn btn-primary btn-block" type="submit">Create account</button>
           <p class="legal">By creating an account you agree to our <a href="/terms-and-conditions.html">Terms</a> and <a href="/privacy-policy.html">Privacy Policy</a>.</p>
         </form>
@@ -76,5 +77,6 @@
     </aside>
   </div>
   <script src="/app/auth.js"></script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad" async defer></script>
 </body>
 </html>
