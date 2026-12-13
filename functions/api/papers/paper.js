@@ -13,5 +13,6 @@ export async function onRequestGet({ request, env, data }) {
   ).bind(data.user.id, paper.id).all();
 
   // The browser only needs to know which full-text options exist, not to fetch them directly
-  return json({ paper, saved: !!saved, collections: inCollections.map((r) => r.collection_id) });
+  const { timings, ...publicPaper } = paper;
+  return json({ paper: publicPaper, saved: !!saved, collections: inCollections.map((r) => r.collection_id) }, 200, timings ? { "Server-Timing": timings } : {});
 }
