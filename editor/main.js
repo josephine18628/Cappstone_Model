@@ -634,7 +634,7 @@ export function readState(update) {
 }
 
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const safeUrl = (u) => (/^(https?:|mailto:|#|\/(?!\/)|data:image\/(png|jpe?g|gif|webp);)/i.test(String(u || "")) ? u : "#");
+const safeUrl = (u) => (/^(https?:|mailto:|#|\/(?!\/)|data:image\/(png|jpe?g|gif|webp|svg\+xml);)/i.test(String(u || "")) ? u : "#");
 
 function marksToHtml(text, marks = []) {
   let html = escapeHtml(text);

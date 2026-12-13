@@ -45,8 +45,34 @@ function runOptions(marks = []) {
   return o;
 }
 
+// Word can't show SVG on its own, so diagrams are drawn to a sharp PNG first
+async function svgToPng(svgText) {
+  const url = URL.createObjectURL(new Blob([svgText], { type: "image/svg+xml" }));
+  try {
+    const img = new Image();
+    await new Promise((ok, fail) => { img.onload = ok; img.onerror = fail; img.src = url; });
+    const scale = 2;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, img.naturalWidth * scale);
+    canvas.height = Math.max(1, img.naturalHeight * scale);
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+    return { bytes: new Uint8Array(await blob.arrayBuffer()), type: "png", width: img.naturalWidth, height: img.naturalHeight };
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 async function imageBytes(src) {
   try {
+    if (src.startsWith("data:image/svg+xml")) {
+      const [head, data] = src.split(",");
+      const text = /;base64/.test(head) ? new TextDecoder().decode(Uint8Array.from(atob(data), (c) => c.charCodeAt(0))) : decodeURIComponent(data);
+      return await svgToPng(text);
+    }
     if (src.startsWith("data:")) {
       const [head, data] = src.split(",");
       const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
@@ -135,7 +161,7 @@ export async function exportDocx({ json, meta, outline }) {
         if (!a.src) return [];
         const img = await imageBytes(a.src);
         if (!img) return [new Paragraph({ children: [new TextRun({ text: `[Image: ${a.alt || a.src}]`, italics: true })] })];
-        const size = await imageSize(img.bytes, img.type);
+        const size = img.width ? { width: img.width, height: img.height } : await imageSize(img.bytes, img.type);
         const maxWidth = String(a.src).endsWith("/ashesi-logo.png") ? 200 : 600; // px at 96 dpi
         const scale = Math.min(1, maxWidth / size.width);
         return [new Paragraph({ alignment: AlignmentType.CENTER, children: [new ImageRun({ type: img.type, data: img.bytes, transformation: { width: Math.round(size.width * scale), height: Math.round(size.height * scale) } })] })];

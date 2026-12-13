@@ -3,6 +3,8 @@
   var K = window.Kowari;
   var el = K.el;
   var list = document.querySelector(".doc-list");
+  var uploadArt = document.querySelector("[data-file-icons]");
+  if (uploadArt) uploadArt.innerHTML = K.fileIcon("pdf", 40) + K.fileIcon("docx", 40);
   var projectSelect = document.querySelector(".new-doc-project select");
 
   function when(ms) {
@@ -40,7 +42,7 @@
     data.documents.forEach(function (d) {
       var meta = [d.template === "ashesi" ? "Ashesi template" : null, d.projectTitle ? "In " + d.projectTitle : "Private", d.role === "owner" ? null : "Owned by " + d.ownerName, "Edited " + when(d.updatedAt) + (d.lastEditedBy ? " by " + d.lastEditedBy : "")].filter(Boolean).join(" · ");
       list.append(el("a", { class: "doc-row", href: "/doc?id=" + encodeURIComponent(d.id) }, [
-        el("span", { class: "doc-icon", html: K.icon("doc") }),
+        el("span", { class: "doc-icon", html: K.fileIcon("document") }),
         el("span", { class: "doc-text" }, [el("b", { text: d.title || "Untitled" }), el("span", { class: "muted", text: meta })]),
         el("span", { html: K.icon("chev") }),
       ]));
@@ -99,7 +101,7 @@
         } }));
       }
       var row = el("div", { class: "doc-row" }, [
-        el("span", { class: "doc-icon file-" + f.kind, html: K.icon(f.kind === "pdf" ? "pdf" : "doc") }),
+        el("span", { class: "doc-icon", html: K.fileIcon(f.kind) }),
         el("a", { class: "doc-text", href: "/file?id=" + encodeURIComponent(f.id) }, [el("b", { text: f.name }), el("span", { class: "muted", text: meta })]),
         el("span", { class: "card-actions" }, actions),
       ]);

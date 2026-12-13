@@ -2,10 +2,10 @@
 // Only runs on the paths listed in src/_routes.json.
 import { json, getSessionUser } from "../lib/auth.js";
 
-const APP_PAGES = ["/dashboard", "/research", "/paper", "/reader", "/library", "/datasets", "/dataset", "/team", "/projects", "/milestones", "/settings", "/documents", "/doc", "/doc-print", "/file"];
+const APP_PAGES = ["/dashboard", "/research", "/paper", "/reader", "/library", "/datasets", "/dataset", "/team", "/projects", "/milestones", "/settings", "/documents", "/doc", "/doc-print", "/file", "/onboarding", "/resources", "/diagram"];
 const PROTECTED = new Set(APP_PAGES.flatMap((p) => [p, `${p}.html`]));
 // API routes that need a signed-in user; handlers read it from data.user
-const PRIVATE_API = ["/api/papers/", "/api/datasets/", "/api/library/", "/api/library", "/api/team", "/api/projects", "/api/milestones", "/api/account", "/api/documents", "/api/files"];
+const PRIVATE_API = ["/api/papers/", "/api/datasets/", "/api/library/", "/api/library", "/api/team", "/api/projects", "/api/milestones", "/api/account", "/api/documents", "/api/files", "/api/schools", "/api/onboarding", "/api/diagrams"];
 const GUEST_ONLY = new Set(["/login", "/login.html", "/signup", "/signup.html"]);
 // Accounts live on the custom domain; Turnstile only accepts tokens issued there
 const CANONICAL_HOST = "kowari.visiostudioworks.com";
@@ -33,6 +33,13 @@ export async function onRequest({ request, env, next, data }) {
     const user = await getSessionUser(request, env);
     if (isProtected && !user) return Response.redirect(new URL("/login", url).toString(), 302);
     if (!isProtected && user) return Response.redirect(new URL("/dashboard", url).toString(), 302);
+    // New accounts answer a few questions before using the app; their destination is kept
+    const onboarding = path === "/onboarding" || path === "/onboarding.html";
+    if (user && !user.onboarded_at && !onboarding) {
+      const next = `${url.pathname}${url.search}`;
+      return Response.redirect(new URL(`/onboarding${next !== "/dashboard" ? `?next=${encodeURIComponent(next)}` : ""}`, url).toString(), 302);
+    }
+    if (user && user.onboarded_at && onboarding) return Response.redirect(new URL("/dashboard", url).toString(), 302);
   }
 
   const response = await next();

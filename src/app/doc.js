@@ -148,10 +148,11 @@ function buildToolbar() {
     btn("caption", "Figure caption", () => setBlock(editor, "figure")),
     btn("pagebreak", "Page break", (c) => c.insertContent({ type: "pageBreak" }).run()),
   ];
-  const more = select("Insert", [["", "Insert…"], ["figures", "List of figures"], ["tables", "List of tables"], ["tablecap", "Table caption"], ["hr", "Divider"], ["code", "Code block"]], (v) => {
+  const more = select("Insert", [["", "Insert…"], ["diagram", "Diagram…"], ["figures", "List of figures"], ["tables", "List of tables"], ["tablecap", "Table caption"], ["hr", "Divider"], ["code", "Code block"]], (v) => {
     more.value = "";
     const c = editor.chain().focus();
-    if (v === "figures" || v === "tables") c.insertContent({ type: "tocBlock", attrs: { kind: v } }).run();
+    if (v === "diagram") pickDiagram();
+    else if (v === "figures" || v === "tables") c.insertContent({ type: "tocBlock", attrs: { kind: v } }).run();
     else if (v === "tablecap") setBlock(editor, "table");
     else if (v === "hr") c.setHorizontalRule().run();
     else if (v === "code") c.toggleCodeBlock().run();
@@ -450,6 +451,56 @@ $(".doc-editor").addEventListener("click", (e) => {
   else renderComments();
 });
 
+// ---------- Diagrams (from Resources) ----------
+// Added as a self-contained image with a numbered figure caption, so everyone who can open the
+// document sees it, and it prints and exports with the rest of the document
+async function insertDiagram(id, atEnd) {
+  const [info, svgRes] = await Promise.all([
+    K.api(`/api/diagrams/${encodeURIComponent(id)}`),
+    fetch(`/api/diagrams/${encodeURIComponent(id)}/svg`, { credentials: "same-origin" }),
+  ]);
+  if (!svgRes.ok) throw new Error("This diagram hasn't been drawn yet.");
+  const bytes = new TextEncoder().encode(await svgRes.text());
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  const src = `data:image/svg+xml;base64,${btoa(binary)}`;
+  const title = info.diagram.title;
+  const content = [
+    { type: "image", attrs: { src, alt: title, title } },
+    { type: "paragraph", attrs: { kind: "figure", textAlign: "center" }, content: [{ type: "text", text: title }] },
+  ];
+  const chain = handle.editor.chain();
+  (atEnd ? chain.focus("end") : chain.focus()).insertContent(content).run();
+  K.toast(`Added “${title}”`);
+}
+
+async function pickDiagram() {
+  const overlay = el("div", { class: "modal-backdrop" });
+  const list = el("div", { class: "picker-list" }, [el("p", { class: "muted small", text: "Loading diagrams…" })]);
+  const close = () => overlay.remove();
+  overlay.append(el("div", { class: "modal", role: "dialog", "aria-modal": "true", "aria-label": "Insert a diagram" }, [
+    el("div", { class: "modal-head" }, [el("div", {}, [el("h2", { text: "Insert a diagram" }), el("p", { class: "muted", text: "Diagrams you've made in Resources." })]),
+      el("button", { class: "icon-btn", type: "button", "aria-label": "Close", html: K.icon("x"), onclick: close })]),
+    list,
+    el("div", { class: "card-actions" }, [el("a", { class: "btn btn-ghost btn-sm", href: "/resources", target: "_blank", rel: "noopener", text: "Make a new diagram" })]),
+  ]));
+  overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
+  document.body.append(overlay);
+  try {
+    const data = await K.api("/api/diagrams");
+    const ready = data.diagrams.filter((d) => d.hasPreview);
+    list.replaceChildren(...(ready.length ? ready.map((d) => el("button", { type: "button", class: "picker-item", onclick: async () => {
+      close();
+      try { await insertDiagram(d.id, false); } catch (err) { K.toast(err.message); }
+    } }, [
+      el("img", { class: "picker-thumb", src: `/api/diagrams/${encodeURIComponent(d.id)}/svg?v=${d.updatedAt}`, alt: "", loading: "lazy" }),
+      el("span", { class: "doc-text" }, [el("b", { text: d.title }), el("span", { class: "muted", text: `${data.types[d.type] || d.type}${d.projectTitle ? ` · ${d.projectTitle}` : ""}` })]),
+    ])) : [el("p", { class: "muted small", text: "No diagrams yet. Make one in Resources." })]));
+  } catch (err) {
+    list.replaceChildren(el("p", { class: "muted small", text: err.message }));
+  }
+}
+
 // ---------- Word import / export ----------
 async function downloadDocx() {
   try {
@@ -597,6 +648,22 @@ async function init() {
   });
   countWords();
   scheduleThumbs();
+
+  // Opened from a diagram's "Add to document": add it at the end once the document has synced
+  const diagramId = new URLSearchParams(location.search).get("insertDiagram");
+  if (diagramId) {
+    history.replaceState(null, "", `/doc?id=${encodeURIComponent(docId)}`);
+    const add = () => insertDiagram(diagramId, true).catch((err) => K.toast(err.message));
+    if (handle.provider.synced) add();
+    else {
+      const onSync = (ok) => {
+        if (!ok) return;
+        handle.provider.off("sync", onSync);
+        add();
+      };
+      handle.provider.on("sync", onSync);
+    }
+  }
 
   // Opened from a Word file's "Co-edit live": bring its content in once the document has synced
   const importId = new URLSearchParams(location.search).get("import");

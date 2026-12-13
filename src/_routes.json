@@ -35,7 +35,13 @@
     "/doc-print",
     "/doc-print.html",
     "/file",
-    "/file.html"
+    "/file.html",
+    "/onboarding",
+    "/onboarding.html",
+    "/resources",
+    "/resources.html",
+    "/diagram",
+    "/diagram.html"
   ],
   "exclude": []
 }

@@ -128,6 +128,10 @@ function Workspace({ file, me }: { file: FileInfo; me: Me }) {
         <a href="/documents" aria-label="Back to documents" className={buttonVariants({ variant: "ghost", size: "icon" })}>
           <ArrowLeft className="size-4" />
         </a>
+        <span
+          className="flex size-8 shrink-0 items-center"
+          dangerouslySetInnerHTML={{ __html: (window as unknown as { KowariFileIcon?: (k: string, s: number) => string }).KowariFileIcon?.(file.kind, 30) ?? "" }}
+        />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">{file.name}</p>
           <p className="truncate text-xs text-muted-foreground">

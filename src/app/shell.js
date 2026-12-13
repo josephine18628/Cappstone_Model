@@ -34,6 +34,7 @@
     zoomout: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M8 11h6"/>',
     database: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
     download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+    shapes: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><circle cx="17" cy="7" r="3.5"/><path d="M12 13.5l4.5 7.5h-9z"/>',
     upload: '<path d="M12 16V5M7 10l5-5 5 5M5 20h14"/>',
     chart: '<path d="M4 20V4M4 20h16M8 16l4-5 3 3 5-7"/>',
     hf: '<circle cx="12" cy="12" r="9"/><path d="M8.5 10h.01M15.5 10h.01M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2"/>',
@@ -62,16 +63,17 @@
       { page: "team", href: "/team", icon: "users", label: "Team" },
       { icon: "bulb", label: "Ideas" },
       { page: "documents", href: "/documents", icon: "doc", label: "Documents" },
+      { page: "resources", href: "/resources", icon: "shapes", label: "Resources" },
     ] },
     { title: "Project", items: [{ page: "milestones", href: "/milestones", icon: "cal", label: "Milestones" }] },
   ];
 
-  function buildSidebar(active) {
+  function buildSidebar(active, collapsible) {
     var groups = NAV.map(function (group) {
       var items = group.items.map(function (item) {
-        if (!item.href) return '<a class="nav-item" aria-disabled="true" title="' + item.label + ' (soon)">' + icon(item.icon) + '<span class="nav-label">' + item.label + '</span><span class="soon">Soon</span></a>';
+        if (!item.href) return '<a class="nav-item" aria-disabled="true">' + icon(item.icon) + '<span class="nav-label">' + item.label + '</span><span class="soon">Soon</span></a>';
         var on = item.page === active;
-        return '<a class="nav-item' + (on ? " active" : "") + '" href="' + item.href + '" title="' + item.label + '"' + (on ? ' aria-current="page"' : "") + ">" + icon(item.icon) + '<span class="nav-label">' + item.label + "</span></a>";
+        return '<a class="nav-item' + (on ? " active" : "") + '" href="' + item.href + '"' + (on ? ' aria-current="page"' : "") + ">" + icon(item.icon) + '<span class="nav-label">' + item.label + "</span></a>";
       }).join("");
       return '<nav class="nav-group"><span class="nav-title">' + group.title + "</span>" + items + "</nav>";
     }).join("");
@@ -80,8 +82,8 @@
     aside.id = "sidebar";
     aside.innerHTML =
       '<div class="sidebar-head"><a class="logo" href="/dashboard"><img src="/assets/images/logos/favicon.svg" alt=""><span class="nav-label">Kowari</span></a>' +
-      '<button class="sidebar-toggle" type="button" aria-label="Collapse sidebar" title="Collapse sidebar">' + icon("left") + "</button></div>" + groups +
-      '<nav class="nav-group sidebar-foot"><a class="nav-item" href="/contact.html" title="Help &amp; support">' + icon("help") + '<span class="nav-label">Help &amp; support</span></a><a class="nav-item' + (active === "settings" ? ' active" aria-current="page' : "") + '" href="/settings" title="Settings">' + icon("gear") + '<span class="nav-label">Settings</span></a></nav>';
+      (collapsible ? '<button class="sidebar-toggle" type="button" aria-label="Collapse sidebar">' + icon("left") + "</button>" : "") + "</div>" + groups +
+      '<nav class="nav-group sidebar-foot"><a class="nav-item" href="/contact.html">' + icon("help") + '<span class="nav-label">Help &amp; support</span></a><a class="nav-item' + (active === "settings" ? ' active" aria-current="page' : "") + '" href="/settings">' + icon("gear") + '<span class="nav-label">Settings</span></a></nav>';
     return aside;
   }
 
@@ -193,7 +195,9 @@
     var app = document.querySelector(".app");
     var main = app.querySelector(".main");
     sprite();
-    app.insertBefore(buildSidebar(app.getAttribute("data-page")), main);
+    // Only pages showing an open document can collapse the sidebar (they start collapsed)
+    var collapsible = app.hasAttribute("data-sidebar");
+    app.insertBefore(buildSidebar(app.getAttribute("data-page"), collapsible), main);
     main.insertBefore(buildTopbar(app.getAttribute("data-title") || ""), main.firstChild);
 
     var avatar = main.querySelector(".avatar");
@@ -225,17 +229,46 @@
       avatar.setAttribute("aria-expanded", String(dropdown.classList.toggle("open")));
     });
     var sidebar = document.getElementById("sidebar");
+    // Collapsed sidebar: show each icon's name in a tooltip on hover or keyboard focus.
+    // It lives on <body> so the scrolling sidebar can't clip it.
+    var tip = document.createElement("div");
+    tip.className = "nav-tip";
+    tip.setAttribute("role", "tooltip");
+    tip.hidden = true;
+    document.body.appendChild(tip);
+    function hideTip() { tip.hidden = true; }
     // Pages with data-sidebar="collapsed" (an open document) start as a narrow icon rail
     var toggle = sidebar.querySelector(".sidebar-toggle");
-    function setCollapsed(collapsed) {
-      app.classList.toggle("sidebar-collapsed", collapsed);
-      var label = collapsed ? "Expand sidebar" : "Collapse sidebar";
-      toggle.setAttribute("aria-label", label);
-      toggle.title = label;
-      toggle.setAttribute("aria-expanded", String(!collapsed));
+    if (toggle) {
+      var setCollapsed = function (collapsed) {
+        app.classList.toggle("sidebar-collapsed", collapsed);
+        toggle.setAttribute("aria-label", collapsed ? "Expand sidebar" : "Collapse sidebar");
+        toggle.setAttribute("aria-expanded", String(!collapsed));
+        hideTip();
+      };
+      setCollapsed(app.getAttribute("data-sidebar") === "collapsed");
+      toggle.addEventListener("click", function () { setCollapsed(!app.classList.contains("sidebar-collapsed")); });
     }
-    setCollapsed(app.getAttribute("data-sidebar") === "collapsed");
-    toggle.addEventListener("click", function () { setCollapsed(!app.classList.contains("sidebar-collapsed")); });
+    function showTip(target) {
+      if (!app.classList.contains("sidebar-collapsed")) return;
+      var label = target.getAttribute("aria-label") || (target.querySelector(".nav-label") || target).textContent.trim();
+      if (!label) return;
+      tip.textContent = label + (target.getAttribute("aria-disabled") === "true" ? " (soon)" : "");
+      tip.hidden = false;
+      var r = target.getBoundingClientRect();
+      tip.style.left = r.right + 10 + "px";
+      tip.style.top = r.top + r.height / 2 - tip.offsetHeight / 2 + "px";
+    }
+    sidebar.addEventListener("mouseover", function (event) {
+      var target = event.target.closest(".nav-item, .logo, .sidebar-toggle");
+      if (target) showTip(target); else hideTip();
+    });
+    sidebar.addEventListener("mouseleave", hideTip);
+    sidebar.addEventListener("focusin", function (event) {
+      var target = event.target.closest(".nav-item, .logo, .sidebar-toggle");
+      if (target) showTip(target);
+    });
+    sidebar.addEventListener("focusout", hideTip);
     main.querySelector(".menu-btn").addEventListener("click", function (event) {
       event.stopPropagation();
       sidebar.classList.toggle("open");
@@ -254,6 +287,8 @@
     });
   }
 
-  window.Kowari = { api: api, toast: toast, el: el, icon: icon, user: userPromise, avatarUrl: avatarUrl, avatarEl: avatarEl };
+  // Untitled UI solid file icons (from /app/file-icons.js, loaded by pages that list files)
+  function fileIcon(kind, size) { return window.KowariFileIcon ? window.KowariFileIcon(kind, size) : icon("doc"); }
+  window.Kowari = { api: api, toast: toast, el: el, icon: icon, fileIcon: fileIcon, user: userPromise, avatarUrl: avatarUrl, avatarEl: avatarEl };
   mount();
 })();

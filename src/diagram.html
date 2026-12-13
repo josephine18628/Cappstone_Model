@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en" data-system="loopo">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Diagram | Kowari</title>
+  <link rel="shortcut icon" type="image/svg+xml" href="/assets/images/logos/favicon.svg">
+  <link rel="stylesheet" href="/app/loopo.css">
+  <link rel="stylesheet" href="/app/app.css">
+</head>
+<body>
+  <div class="app loading" data-page="resources" data-title="Diagram" data-sidebar="collapsed">
+    <div class="main">
+      <main class="canvas dg">
+        <header class="xd-head">
+          <a class="xd-icon" href="/resources" aria-label="Back to resources" data-k-icon="left"></a>
+          <div class="xd-titles">
+            <input class="doc-title" type="text" maxlength="120" placeholder="Untitled diagram" aria-label="Diagram title">
+            <span class="doc-status" aria-live="polite">Loading…</span>
+          </div>
+          <label class="dg-project"><span class="muted small">Project</span><select aria-label="Project"><option value="">Private</option></select></label>
+          <div class="xd-pop-wrap">
+            <button class="xd-btn" type="button" data-download aria-haspopup="true">Download</button>
+            <div class="xd-pop dg-menu" hidden role="menu">
+              <button type="button" role="menuitem" data-format="svg">SVG (sharp at any size)</button>
+              <button type="button" role="menuitem" data-format="png">PNG image</button>
+            </div>
+          </div>
+          <button class="xd-btn primary" type="button" data-add-doc>Add to document</button>
+        </header>
+        <div class="dg-body">
+          <section class="dg-code" aria-label="Diagram source">
+            <div class="dg-bar">
+              <select class="xd-select wide" data-type aria-label="Diagram language"></select>
+              <select class="xd-select wide" data-template aria-label="Replace with a template"><option value="">Templates…</option></select>
+              <span class="xd-spacer"></span>
+              <a class="dg-docs muted small" target="_blank" rel="noopener">Syntax guide</a>
+            </div>
+            <div class="dg-editor"><pre class="dg-lines" aria-hidden="true"></pre><textarea spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Diagram source code"></textarea></div>
+          </section>
+          <section class="dg-preview" aria-label="Preview">
+            <div class="dg-bar">
+              <span class="muted small" data-preview-status>Preview</span>
+              <span class="xd-spacer"></span>
+              <button class="xd-icon" type="button" data-zoom="-" aria-label="Zoom out">−</button>
+              <button class="xd-zoom" type="button" data-zoom="fit">Fit</button>
+              <button class="xd-icon" type="button" data-zoom="+" aria-label="Zoom in">+</button>
+            </div>
+            <div class="dg-canvas"><img alt="Diagram preview" hidden><pre class="dg-error" hidden></pre></div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="/app/file-icons.js"></script>
+  <script src="/app/shell.js"></script>
+  <script src="/app/diagram-templates.js"></script>
+  <script src="/app/diagram.js"></script>
+</body>
+</html>
