@@ -1,5 +1,21 @@
 {
   "version": 1,
-  "include": ["/api/*", "/login", "/login.html", "/signup", "/signup.html", "/dashboard", "/dashboard.html"],
+  "include": [
+    "/api/*",
+    "/login",
+    "/login.html",
+    "/signup",
+    "/signup.html",
+    "/dashboard",
+    "/dashboard.html",
+    "/research",
+    "/research.html",
+    "/paper",
+    "/paper.html",
+    "/reader",
+    "/reader.html",
+    "/library",
+    "/library.html"
+  ],
   "exclude": []
 }

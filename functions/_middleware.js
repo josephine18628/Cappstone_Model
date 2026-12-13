@@ -2,18 +2,27 @@
 // Only runs on the paths listed in src/_routes.json.
 import { json, getSessionUser } from "../lib/auth.js";
 
-const PROTECTED = new Set(["/dashboard", "/dashboard.html"]);
+const APP_PAGES = ["/dashboard", "/research", "/paper", "/reader", "/library"];
+const PROTECTED = new Set(APP_PAGES.flatMap((p) => [p, `${p}.html`]));
+// API routes that need a signed-in user; handlers read it from data.user
+const PRIVATE_API = ["/api/papers/", "/api/library/", "/api/library"];
 const GUEST_ONLY = new Set(["/login", "/login.html", "/signup", "/signup.html"]);
 // Accounts live on the custom domain; Turnstile only accepts tokens issued there
 const CANONICAL_HOST = "kowari.visiostudioworks.com";
 const PAGES_HOST = "kowari.pages.dev";
 
-export async function onRequest({ request, env, next }) {
+export async function onRequest({ request, env, next, data }) {
   const url = new URL(request.url);
   const path = url.pathname.length > 1 ? url.pathname.replace(/\/$/, "") : url.pathname;
 
   if (path.startsWith("/api/") && request.method !== "GET" && request.method !== "HEAD") {
     if (request.headers.get("Origin") !== url.origin) return json({ error: "Cross-site request blocked." }, 403);
+  }
+
+  if (PRIVATE_API.some((prefix) => path === prefix || path.startsWith(prefix))) {
+    data.user = await getSessionUser(request, env);
+    if (!data.user) return json({ error: "Please log in again." }, 401);
+    return next();
   }
 
   const isProtected = PROTECTED.has(path);

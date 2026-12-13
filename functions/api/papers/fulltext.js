@@ -1,0 +1,55 @@
+// Fetches a paper's full text (HTML, JATS XML or PDF) for the in-app reader and section parser.
+// Only URLs that our own lookup produced for this paper are fetched, so this is not an open proxy.
+import { json } from "../../../lib/auth.js";
+import { parsePaperId, resolve } from "../../../lib/papers/index.js";
+import { USER_AGENT } from "../../../lib/papers/util.js";
+
+const MAX_BYTES = 60 * 1024 * 1024;
+// Structured text is tried first, so give up on it sooner and let the reader fall back to the PDF
+const TYPES = {
+  html: { accept: "text/html", contentType: "text/html; charset=utf-8", ok: /html/i, timeout: 15000 },
+  jats: { accept: "application/xml", contentType: "application/xml; charset=utf-8", ok: /xml/i, timeout: 15000 },
+  pdf: { accept: "application/pdf", contentType: "application/pdf", ok: /pdf|octet-stream/i, timeout: 25000 },
+};
+
+export async function onRequestGet({ request, env }) {
+  const url = new URL(request.url);
+  const parsed = parsePaperId(url.searchParams.get("id"));
+  const index = Number(url.searchParams.get("index"));
+  if (!parsed || !Number.isInteger(index) || index < 0) return json({ error: "Invalid request." }, 400);
+
+  const paper = await resolve(parsed, env);
+  const candidate = paper && paper.fulltext[index];
+  if (!candidate) return json({ error: "No full text at this position." }, 404);
+
+  const type = TYPES[candidate.kind];
+  let upstream;
+  try {
+    upstream = await fetch(candidate.url, {
+      headers: { "User-Agent": USER_AGENT, Accept: type.accept },
+      redirect: "follow",
+      signal: AbortSignal.timeout(type.timeout),
+      cf: { cacheTtl: 86400, cacheEverything: true },
+    });
+  } catch {
+    return json({ error: `${candidate.label} didn't respond.` }, 502);
+  }
+  if (!upstream.ok) return json({ error: `${candidate.label} returned ${upstream.status}.` }, 502);
+
+  // Publishers often answer a PDF link with an HTML landing page; reject anything of the wrong type
+  const contentType = upstream.headers.get("Content-Type") || "";
+  if (!type.ok.test(contentType)) return json({ error: `${candidate.label} didn't return a ${candidate.kind.toUpperCase()} file.` }, 415);
+  const length = Number(upstream.headers.get("Content-Length") || 0);
+  if (length > MAX_BYTES) return json({ error: "This file is too large to open here." }, 413);
+
+  return new Response(upstream.body, {
+    headers: {
+      "Content-Type": type.contentType,
+      "Cache-Control": "private, max-age=3600",
+      "X-Content-Type-Options": "nosniff",
+      // Never let fetched HTML run in our origin
+      "Content-Security-Policy": "default-src 'none'; img-src * data:; style-src 'unsafe-inline'; sandbox",
+      "X-Fulltext-Source": candidate.label,
+    },
+  });
+}

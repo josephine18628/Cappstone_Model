@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" data-system="loopo">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Library | Kowari</title>
+  <link rel="shortcut icon" type="image/svg+xml" href="/assets/images/logos/favicon.svg">
+  <link rel="stylesheet" href="/app/loopo.css">
+  <link rel="stylesheet" href="/app/app.css">
+</head>
+<body>
+  <div class="app loading" data-page="library" data-title="Library">
+    <div class="main">
+      <main class="canvas">
+        <div class="page-head">
+          <div>
+            <h1>Library</h1>
+            <p>Papers you've saved, organised into collections.</p>
+          </div>
+          <a class="btn btn-accent" href="/research"><svg class="i"><use href="#i-search"/></svg>Find papers</a>
+        </div>
+        <div class="library">
+          <aside class="lib-side" aria-label="Collections">
+            <nav class="lib-collections"></nav>
+            <form class="lib-new">
+              <span class="input"><input type="text" name="name" placeholder="New collection" maxlength="80" aria-label="New collection name"></span>
+              <button class="btn btn-ghost btn-sm" type="submit" aria-label="Create collection"><svg class="i"><use href="#i-plus"/></svg></button>
+            </form>
+          </aside>
+          <section class="lib-main">
+            <div class="lib-head"></div>
+            <label class="search lib-filter"><svg class="i"><use href="#i-search"/></svg><input type="search" placeholder="Filter saved papers" aria-label="Filter saved papers"></label>
+            <div class="results"></div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="/app/shell.js"></script>
+  <script src="/app/papers-ui.js"></script>
+  <script src="/app/library.js"></script>
+</body>
+</html>

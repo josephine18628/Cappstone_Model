@@ -1,0 +1,209 @@
+// App shell shared by every signed-in page: icons, sidebar, top bar, user menu and small helpers.
+(function () {
+  var ICONS = {
+    grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
+    bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+    book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5z"/><path d="M4 19a2 2 0 0 1 2-2h13"/>',
+    doc: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+    users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6"/>',
+    cal: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 4.9.8c0 1.7-2.4 2.2-2.4 3.7M12 17h.01"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+    logout: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/>',
+    check: '<path d="M5 12l5 5 9-10"/>',
+    arrow: '<path d="M7 17L17 7M8 7h9v9"/>',
+    menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    chev: '<path d="M9 6l6 6-6 6"/>',
+    left: '<path d="M15 6l-6 6 6 6"/>',
+    bookmark: '<path d="M6 4h12v17l-6-4-6 4z"/>',
+    folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    quote: '<path d="M7 7h4v4H8c0 2 1 3 3 3v2c-3 0-5-2-5-5zM14 7h4v4h-3c0 2 1 3 3 3v2c-3 0-5-2-5-5z"/>',
+    code: '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/>',
+    link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    pdf: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 15h6"/>',
+    star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+    spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>',
+    flag: '<path d="M5 21V4h11l-1.5 4L16 12H5"/>',
+    more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+    edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+    trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+    zoomin: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M8 11h6M11 8v6"/>',
+    zoomout: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M8 11h6"/>',
+    hf: '<circle cx="12" cy="12" r="9"/><path d="M8.5 10h.01M15.5 10h.01M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2"/>',
+  };
+
+  function sprite() {
+    var symbols = Object.keys(ICONS).map(function (name) {
+      return '<symbol id="i-' + name + '" viewBox="0 0 24 24">' + ICONS[name] + "</symbol>";
+    }).join("");
+    var holder = document.createElement("div");
+    holder.innerHTML = '<svg width="0" height="0" style="position:absolute" aria-hidden="true">' + symbols + "</svg>";
+    document.body.prepend(holder.firstChild);
+  }
+
+  function icon(name, extraClass) {
+    return '<svg class="i' + (extraClass ? " " + extraClass : "") + '" aria-hidden="true"><use href="#i-' + name + '"/></svg>';
+  }
+
+  var NAV = [
+    { title: "Workspace", items: [
+      { page: "dashboard", href: "/dashboard", icon: "grid", label: "Overview" },
+      { page: "research", href: "/research", icon: "search", label: "Research" },
+      { page: "library", href: "/library", icon: "bookmark", label: "Library" },
+      { icon: "bulb", label: "Ideas" },
+      { icon: "doc", label: "Documents" },
+      { icon: "users", label: "Team" },
+    ] },
+    { title: "Project", items: [{ icon: "cal", label: "Milestones" }] },
+  ];
+
+  function buildSidebar(active) {
+    var groups = NAV.map(function (group) {
+      var items = group.items.map(function (item) {
+        if (!item.href) return '<a class="nav-item" aria-disabled="true">' + icon(item.icon) + item.label + '<span class="soon">Soon</span></a>';
+        var on = item.page === active;
+        return '<a class="nav-item' + (on ? " active" : "") + '" href="' + item.href + '"' + (on ? ' aria-current="page"' : "") + ">" + icon(item.icon) + item.label + "</a>";
+      }).join("");
+      return '<nav class="nav-group"><span class="nav-title">' + group.title + "</span>" + items + "</nav>";
+    }).join("");
+    var aside = document.createElement("aside");
+    aside.className = "sidebar";
+    aside.id = "sidebar";
+    aside.innerHTML =
+      '<a class="logo" href="/dashboard"><img src="/assets/images/logos/favicon.svg" alt="">Kowari</a>' + groups +
+      '<nav class="nav-group sidebar-foot"><a class="nav-item" href="/contact.html">' + icon("help") + 'Help &amp; support</a><a class="nav-item" aria-disabled="true">' + icon("gear") + 'Settings<span class="soon">Soon</span></a></nav>';
+    return aside;
+  }
+
+  function buildTopbar(crumb) {
+    var header = document.createElement("header");
+    header.className = "topbar";
+    header.innerHTML =
+      '<button class="btn btn-ghost btn-sm menu-btn" type="button" aria-label="Open menu" aria-controls="sidebar">' + icon("menu") + "</button>" +
+      '<div class="crumbs">' + icon("grid") + "Workspace" + icon("chev", "i-sm") + "<b></b></div>" +
+      '<span class="spacer"></span>' +
+      '<form class="search" action="/research" role="search">' + icon("search") + '<input type="search" name="q" placeholder="Search papers" aria-label="Search papers"></form>' +
+      '<div class="user-menu"><button class="avatar" type="button" aria-haspopup="true" aria-expanded="false" data-user="initials">··</button>' +
+      '<div class="dropdown" role="menu"><div class="who"><b data-user="name">&nbsp;</b><span data-user="email">&nbsp;</span></div>' +
+      '<button type="button" role="menuitem" data-logout>' + icon("logout") + "Log out</button></div></div>";
+    header.querySelector(".crumbs b").textContent = crumb;
+    return header;
+  }
+
+  async function api(path, options) {
+    options = options || {};
+    var init = { method: options.method || "GET", credentials: "same-origin", headers: {} };
+    if (options.body !== undefined) {
+      init.headers["Content-Type"] = "application/json";
+      init.body = JSON.stringify(options.body);
+    }
+    var res = await fetch(path, init);
+    if (res.status === 401) {
+      window.location.replace("/login");
+      throw new Error("Not signed in");
+    }
+    var data = await res.json().catch(function () { return {}; });
+    if (!res.ok) {
+      var err = new Error(data.error || "Something went wrong. Please try again.");
+      err.status = res.status;
+      throw err;
+    }
+    return data;
+  }
+
+  var toastTimer;
+  function toast(message) {
+    var el = document.querySelector(".toast");
+    if (!el) {
+      el = document.createElement("div");
+      el.className = "toast";
+      el.setAttribute("role", "status");
+      document.body.appendChild(el);
+    }
+    el.textContent = message;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove("show"); }, 2600);
+  }
+
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (key) {
+      var value = attrs[key];
+      if (value === null || value === undefined || value === false) return;
+      if (key === "class") node.className = value;
+      else if (key === "text") node.textContent = value;
+      else if (key === "html") node.innerHTML = value; // only ever used with icon() markup
+      else if (key.slice(0, 2) === "on") node.addEventListener(key.slice(2), value);
+      // Links often come from source APIs, so only allow web and in-app URLs
+      else if (key === "href" && !/^(https?:\/\/|\/(?!\/)|#)/i.test(String(value))) return;
+      else node.setAttribute(key, value === true ? "" : value);
+    });
+    (children || []).forEach(function (child) {
+      if (child === null || child === undefined || child === false) return;
+      node.appendChild(typeof child === "string" ? document.createTextNode(child) : child);
+    });
+    return node;
+  }
+
+  var userPromise = fetch("/api/auth/me", { credentials: "same-origin" }).then(function (res) {
+    if (res.status === 401) {
+      window.location.replace("/login");
+      return null;
+    }
+    return res.json().then(function (body) { return body.user; });
+  });
+
+  function mount() {
+    var app = document.querySelector(".app");
+    var main = app.querySelector(".main");
+    sprite();
+    app.insertBefore(buildSidebar(app.getAttribute("data-page")), main);
+    main.insertBefore(buildTopbar(app.getAttribute("data-title") || ""), main.firstChild);
+
+    userPromise.then(function (user) {
+      if (!user) return;
+      var parts = user.name.trim().split(/\s+/);
+      var values = {
+        name: user.name,
+        first: parts[0],
+        email: user.email,
+        initials: (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase(),
+      };
+      document.querySelectorAll("[data-user]").forEach(function (node) {
+        node.textContent = values[node.getAttribute("data-user")];
+      });
+      app.classList.remove("loading");
+    });
+
+    var avatar = main.querySelector(".avatar");
+    var dropdown = main.querySelector(".dropdown");
+    avatar.addEventListener("click", function (event) {
+      event.stopPropagation();
+      avatar.setAttribute("aria-expanded", String(dropdown.classList.toggle("open")));
+    });
+    var sidebar = document.getElementById("sidebar");
+    main.querySelector(".menu-btn").addEventListener("click", function (event) {
+      event.stopPropagation();
+      sidebar.classList.toggle("open");
+    });
+    document.addEventListener("click", function (event) {
+      if (!dropdown.contains(event.target)) {
+        dropdown.classList.remove("open");
+        avatar.setAttribute("aria-expanded", "false");
+      }
+      if (!sidebar.contains(event.target)) sidebar.classList.remove("open");
+    });
+    main.querySelector("[data-logout]").addEventListener("click", function () {
+      fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).finally(function () {
+        window.location.replace("/login");
+      });
+    });
+  }
+
+  window.Kowari = { api: api, toast: toast, el: el, icon: icon, user: userPromise };
+  mount();
+})();
