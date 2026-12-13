@@ -12,6 +12,16 @@ const TYPES = {
   pdf: { accept: "application/pdf", contentType: "application/pdf", ok: /pdf|octet-stream/i, timeout: 25000 },
 };
 
+const words = (s) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length > 2);
+
+// Most of the title's words appear together in the text (tolerates line breaks and punctuation)
+function titleAppears(title, text) {
+  const wanted = words(title);
+  if (!wanted.length) return true;
+  const have = new Set(words(text));
+  return wanted.filter((w) => have.has(w)).length / wanted.length >= 0.8;
+}
+
 export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
   const parsed = parsePaperId(url.searchParams.get("id"));
@@ -27,6 +37,8 @@ export async function onRequestGet({ request, env }) {
     try {
       const text = await coreFullText(paper.coreId, env);
       if (!text) return json({ error: "CORE has no text for this paper." }, 404);
+      // Repository records are sometimes attached to the wrong DOI, so the title must appear near the start
+      if (!titleAppears(paper.title, text.slice(0, 6000))) return json({ error: "CORE's copy appears to be a different paper." }, 422);
       return new Response(text, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff" } });
     } catch {
       return json({ error: "CORE didn't respond." }, 502);
