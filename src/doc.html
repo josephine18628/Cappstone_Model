@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en" data-system="loopo">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Document | Kowari</title>
+  <link rel="shortcut icon" type="image/svg+xml" href="/assets/images/logos/favicon.svg">
+  <link rel="stylesheet" href="/app/loopo.css">
+  <link rel="stylesheet" href="/app/app.css">
+</head>
+<body>
+  <div class="app loading" data-page="documents" data-title="Document">
+    <div class="main">
+      <main class="canvas doc-page">
+        <header class="doc-bar">
+          <a class="icon-btn" href="/documents" aria-label="Back to documents"><svg class="i"><use href="#i-left"/></svg></a>
+          <input class="doc-title" type="text" maxlength="200" placeholder="Untitled" aria-label="Document title">
+          <span class="doc-status" aria-live="polite">Connecting…</span>
+          <span class="spacer"></span>
+          <div class="peers" aria-label="People in this document"></div>
+          <button class="btn btn-ghost btn-sm" type="button" data-toggle="outline" aria-pressed="true"><svg class="i"><use href="#i-menu"/></svg>Outline</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-toggle="history" aria-pressed="false"><svg class="i"><use href="#i-cal"/></svg>History</button>
+          <a class="btn btn-accent btn-sm" data-export target="_blank" rel="noopener"><svg class="i"><use href="#i-download"/></svg>PDF</a>
+        </header>
+        <div class="doc-toolbar" role="toolbar" aria-label="Formatting"></div>
+        <div class="doc-layout">
+          <aside class="doc-outline" aria-label="Outline">
+            <p class="outline-title">Outline</p>
+            <nav class="outline-list"></nav>
+            <p class="outline-words muted small"></p>
+          </aside>
+          <div class="doc-scroll">
+            <div class="doc-paper"><div class="doc-editor"></div></div>
+          </div>
+          <aside class="doc-history" hidden aria-label="History">
+            <div class="history-head"><b>History</b><button class="btn btn-ghost btn-sm" type="button" data-save-version>Save version</button></div>
+            <div class="history-body"><p class="muted small">Loading…</p></div>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="/app/shell.js"></script>
+  <script type="module" src="/app/doc.js"></script>
+</body>
+</html>

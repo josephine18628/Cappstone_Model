@@ -1,0 +1,26 @@
+{
+  "name": "kowari-editor",
+  "private": true,
+  "description": "Bundles the document editor (Tiptap + Yjs) into src/app/editor.bundle.js",
+  "scripts": {
+    "build": "esbuild main.js --bundle --format=esm --minify --target=es2020 --outfile=../src/app/editor.bundle.js"
+  },
+  "dependencies": {
+    "@tiptap/core": "3.35.2",
+    "@tiptap/starter-kit": "3.35.2",
+    "@tiptap/extensions": "3.35.2",
+    "@tiptap/extension-collaboration": "3.35.2",
+    "@tiptap/extension-collaboration-caret": "3.35.2",
+    "@tiptap/extension-table-of-contents": "3.35.2",
+    "@tiptap/extension-table": "3.35.2",
+    "@tiptap/extension-text-align": "3.35.2",
+    "@tiptap/extension-highlight": "3.35.2",
+    "@tiptap/extension-image": "3.35.2",
+    "@tiptap/pm": "3.35.2",
+    "yjs": "13.6.33",
+    "y-partyserver": "2.2.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

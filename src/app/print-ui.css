@@ -1,0 +1,18 @@
+/* Screen chrome around the paged preview; hidden when printing */
+body { margin: 0; background: #e9e9ea; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+.print-bar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 14px; padding: 10px 18px; background: #fff; border-bottom: 1px solid #e2e2e2; }
+.pb-back { color: #333; text-decoration: none; font-size: 14px; }
+.pb-status { flex: 1; color: #666; font-size: 14px; }
+.pb-btn { background: #4928fd; color: #fff; border: 0; border-radius: 999px; padding: 10px 20px; font-weight: 600; font-size: 14px; cursor: pointer; }
+.pb-btn[disabled] { opacity: 0.5; cursor: default; }
+.pb-tip { margin: 10px auto 0; max-width: 794px; color: #666; font-size: 13px; text-align: center; }
+#pages { padding: 20px 0 60px; }
+.pagedjs_pages { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.pagedjs_page { background: #fff; box-shadow: 0 2px 12px rgb(0 0 0 / 0.15); }
+@media print {
+  .print-bar, .pb-tip { display: none !important; }
+  body { background: #fff; }
+  #pages { padding: 0; }
+  .pagedjs_pages { display: block; }
+  .pagedjs_page { box-shadow: none; }
+}

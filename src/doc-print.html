@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Export PDF | Kowari</title>
+  <link rel="shortcut icon" type="image/svg+xml" href="/assets/images/logos/favicon.svg">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400;1,700&display=swap">
+  <link rel="stylesheet" href="/app/print-ui.css">
+</head>
+<body>
+  <header class="print-bar">
+    <a class="pb-back" data-back href="/documents">← Back to document</a>
+    <span class="pb-status" aria-live="polite">Preparing your PDF…</span>
+    <button class="pb-btn" type="button" data-print disabled>Save as PDF</button>
+  </header>
+  <p class="pb-tip">In the print window choose <b>Save as PDF</b> as the destination. Contents entries stay clickable in the PDF.</p>
+  <div id="pages"></div>
+  <script type="module" src="/app/doc-print.js"></script>
+</body>
+</html>

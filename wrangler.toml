@@ -16,3 +16,14 @@ TURNSTILE_HOSTNAMES = "kowari.visiostudioworks.com"
 [[services]]
 binding = "MAILER"
 service = "kowari-mailer"
+
+# Real-time documents (collab/): one Durable Object per document
+[[durable_objects.bindings]]
+name = "DOCS"
+class_name = "DocumentRoom"
+script_name = "kowari-collab"
+
+# Uploaded PDF and Word files (private; served only through /api/files after an access check)
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "kowari-files"

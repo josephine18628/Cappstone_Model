@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en" data-system="loopo">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Documents | Kowari</title>
+  <link rel="shortcut icon" type="image/svg+xml" href="/assets/images/logos/favicon.svg">
+  <link rel="stylesheet" href="/app/loopo.css">
+  <link rel="stylesheet" href="/app/app.css">
+</head>
+<body>
+  <div class="app loading" data-page="documents" data-title="Documents">
+    <div class="main">
+      <main class="canvas">
+        <div class="page-head">
+          <div>
+            <h1>Documents</h1>
+            <p>Write your proposal and report together. Tables of contents, numbering and PDF export are handled for you.</p>
+          </div>
+        </div>
+        <section class="new-docs" aria-label="Start a document">
+          <button class="new-doc" type="button" data-template="blank">
+            <span class="new-doc-art blank"><svg class="i"><use href="#i-plus"/></svg></span>
+            <b>Blank document</b><span class="muted">Start from an empty page</span>
+          </button>
+          <button class="new-doc" type="button" data-template="ashesi">
+            <span class="new-doc-art ashesi" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <b>Ashesi applied project</b><span class="muted">Title pages, declaration, contents, chapters 1–2</span>
+          </button>
+          <label class="new-doc" data-upload>
+            <span class="new-doc-art upload"><svg class="i"><use href="#i-upload"/></svg></span>
+            <b>Upload a file</b><span class="muted">PDF or Word (.docx), up to 25 MB</span>
+            <input type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+          </label>
+          <label class="data-select new-doc-project"><span class="muted">Share with project</span><select aria-label="Share new documents with a project"><option value="">Just me</option></select></label>
+        </section>
+        <section class="doc-list" aria-live="polite"></section>
+        <section class="file-section" aria-live="polite"></section>
+      </main>
+    </div>
+  </div>
+  <script src="/app/shell.js"></script>
+  <script src="/app/documents.js"></script>
+</body>
+</html>

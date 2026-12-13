@@ -27,7 +27,13 @@
     "/milestones",
     "/milestones.html",
     "/settings",
-    "/settings.html"
+    "/settings.html",
+    "/documents",
+    "/documents.html",
+    "/doc",
+    "/doc.html",
+    "/doc-print",
+    "/doc-print.html"
   ],
   "exclude": []
 }
