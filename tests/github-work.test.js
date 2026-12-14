@@ -153,3 +153,26 @@ test("a moment of GitHub trouble (503) is retried for reads, never for changes",
   await assert.rejects(gh("t", "POST", `${R}/issues`, { title: "x" }), /GitHub is having trouble right now/);
   assert.equal(m, 1, "a change is sent once");
 });
+
+test("GitHub's reasons come through: approving your own pull request, missing runs and workflows, workflow files", async () => {
+  const { reviewPull, rerunRun, dispatchWorkflow } = await import("../lib/github-work.js");
+  routes[`POST ${R}/pulls/1/reviews`] = () => [422, { message: "Unprocessable Entity", errors: ["Review Can not approve your own pull request"] }];
+  await assert.rejects(reviewPull("t", "ama/twi-tutor", 1, { event: "APPROVE" }), /doesn't let you approve your own pull request/);
+  await assert.rejects(rerunRun("t", "ama/twi-tutor", 99), /no workflow run 99/);
+  await assert.rejects(dispatchWorkflow("t", "ama/twi-tutor", "ci.yml", { ref: "main" }), /no workflow “ci\.yml”/);
+  const { commitFiles } = await import("../lib/github-app.js");
+  routes[`GET ${R}`] = () => [200, { default_branch: "main", full_name: "ama/twi-tutor", html_url: "x", private: true }];
+  routes[`GET ${R}/git/ref/heads/main`] = () => [200, { object: { sha: "h1" } }];
+  routes[`GET ${R}/git/commits/h1`] = () => [200, { tree: { sha: "t1" } }];
+  routes[`POST ${R}/git/trees`] = () => [403, { message: "Resource not accessible by integration" }];
+  await assert.rejects(commitFiles("t", "ama/twi-tutor", { files: [{ path: ".github/workflows/ci.yml", content: "x" }], message: "CI" }), /“Workflows” permission/);
+});
+
+test("a pull request's conversation comes with it", async () => {
+  routes[`GET ${R}/pulls/4`] = () => [200, { number: 4, title: "X", state: "open", head: { ref: "a", sha: "s1" }, base: { ref: "main" } }];
+  routes[`GET ${R}/pulls/4/files`] = () => [200, []];
+  routes[`GET ${R}/pulls/4/reviews`] = () => [200, []];
+  routes[`GET ${R}/issues/4/comments`] = () => [200, [{ id: 1, user: { login: "kofi" }, body: "Looks good" }]];
+  const pr = await getPull("t", "ama/twi-tutor", 4);
+  assert.deepEqual(pr.commentsList.map((c) => [c.author, c.body]), [["kofi", "Looks good"]]);
+});
