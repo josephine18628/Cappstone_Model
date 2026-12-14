@@ -11,12 +11,13 @@ Live at **https://kowari.visiostudioworks.com**. It runs entirely on Cloudflare:
 | **Accounts** | Email and password sign-up and login, with Turnstile bot checks and rate limiting. Settings for name, email (confirmed by link) and password, plus DiceBear profile pictures. |
 | **Onboarding** | Asked once after sign-up: role, school, programme, level, graduation year, interests, capstone stage and goals. Students choose from 10,000+ universities or add a missing one, which then appears for everyone. |
 | **Research** | Paper search across arXiv, Crossref, OpenAlex, Europe PMC, Semantic Scholar, Hugging Face, CORE and Unpaywall. Abstracts, conclusions and "next steps" are pulled out of HTML, JATS, PDF, OCR and CORE text, and papers open in a reader with a section rail. |
-| **Ideas** | The Idea Coach interviews the student (confirming their onboarding profile, then sharp, specific questions), and a research agent built on Workers AI does the rest: it searches six scholarly sources, reads conclusions and future work, finds gaps and checks they're still open. It brings back 10 ideas across the chosen tracks (Applied, Entrepreneurship, Thesis), each citing the papers behind it. The student chooses one, and it becomes a project with a pre-filled proposal (Ashesi template for Ashesi students), an evidence collection and milestones. See [docs/ideas.md](docs/ideas.md). |
+| **Ideas** | The Idea Coach interviews the student (confirming their onboarding profile, then sharp, specific questions), and a research agent built on Workers AI does the rest: it searches six scholarly sources, reads conclusions and future work, finds gaps and checks they're still open. It reads full text where it can, including converted and OCR'd PDFs. Students can type or speak (Whisper speech-to-text), and they watch it work live, paper by paper. It brings back 10 ideas in the student's track (Applied, Entrepreneurship or Thesis), each citing the papers behind it and flagged when it needs ethics (IRB) approval. The student chooses one, and it becomes a project with a pre-filled proposal (Ashesi template for Ashesi students), an evidence collection and milestones, with IRB approval scheduled first when people are involved. See [docs/ideas.md](docs/ideas.md). |
 | **Datasets** | Search World Bank Data360, Kaggle, Hugging Face, Zenodo, Dataverse, Figshare, DataCite and Data.gov, with previews and charts. |
 | **Library** | Bookmarks and collections for papers and datasets. |
 | **Team and projects** | Invite teammates by email (sent from kowari@visiostudioworks.com) and in the app, with projects, assignments and milestones. |
 | **Documents** | A live collaborative editor in the layout of the Extend Word editor: Word-style toolbar, A4 pages, page thumbnails, zoom, night page, read-only mode and comments. Headings and captions are numbered automatically, and the table of contents and lists of figures and tables update themselves and link to their sections. Includes the **Ashesi applied-project template**, a history of who changed what and when, saved versions with restore, PDF export with roman and arabic page numbering, and Word (.docx) import and export. |
 | **Files** | Upload PDF and Word files (stored privately in R2). PDFs open in the Extend PDF editor, where annotations, comments and signatures are shared live and saved into the PDF. Word files open in the Extend Word editor, with one editor at a time and others following along, or can be turned into a live Kowari document with "Co-edit live". |
+| **Admin** | `/admin`, for people listed in `ADMIN_EMAILS`. Shows people, activity, research runs, content counts and AI cost over 7, 30 or 90 days or a year. Includes daily trends; AI cost by feature, model and person; a searchable user list with a full profile and usage for each person; recent research runs; and moderation of schools people added. See [docs/admin.md](docs/admin.md). |
 | **Resources: Diagrams** | Flowcharts, use case, sequence, architecture, C4, ER, schema, class, state, timeline, data flow, mind map and chart templates. Written as text in Mermaid, PlantUML, D2, Graphviz, DBML and more, and drawn live by Kroki. Diagrams can be shared with a project, downloaded as SVG or PNG, and added to documents as numbered figures. |
 
 ## How it fits together
@@ -46,7 +47,7 @@ Browser ──► Cloudflare Pages (src/)            static pages, styles and fr
 | `lib/` | Shared server code: auth, rate limits, Turnstile, team access, documents, files, diagrams, profile, Workers AI (`ai.js`), the idea agent (`ideas/`), and the paper and dataset source adapters. |
 | `tests/` | `npm test`: unit and integration tests (Node's test runner; real migrations on Node's SQLite; scripted fake models). |
 | `docs/` | Design notes, starting with [the idea agent](docs/ideas.md). |
-| `migrations/` | D1 schema migrations (`0001`–`0013`). `0011` seeds the schools list. |
+| `migrations/` | D1 schema migrations (`0001`–`0014`). `0011` seeds the schools list. |
 | `editor/` | Source of the document editor (Tiptap, Yjs, Word import and export). It builds to `src/app/editor/`. |
 | `viewer/` | React app for uploaded files (Extend PDF and Word editors, shadcn/ui). It builds to `src/app/viewer/`. |
 | `collab/` | The `kowari-collab` Worker that hosts the `DocumentRoom` Durable Object. |
@@ -63,6 +64,7 @@ You need Node.js 20+ and Wrangler 4.
 cat > .dev.vars <<'EOF'
 TURNSTILE_SECRET=1x0000000000000000000000000000000AA   # Cloudflare's always-passes test secret
 TURNSTILE_HOSTNAMES=localhost
+ADMIN_EMAILS=you@example.com                          # who can open /admin locally
 EOF
 
 # 2. Local database
@@ -96,7 +98,7 @@ cd mailer && npx wrangler deploy                        # when mailer/ changes
 
 ## Configuration
 
-Bindings are declared in `wrangler.toml`: `DB` (D1), `FILES` (R2), `DOCS` (Durable Object), `MAILER` (service), `AI` (Workers AI) and the `TURNSTILE_HOSTNAMES` variable. Locally, `wrangler pages dev` calls Workers AI remotely, so the Idea Coach works (and is billed) in development too. Secrets are set as Pages secrets in the Cloudflare dashboard (names only here):
+Bindings are declared in `wrangler.toml`: `DB` (D1), `FILES` (R2), `DOCS` (Durable Object), `MAILER` (service), `AI` (Workers AI), and the `TURNSTILE_HOSTNAMES` and `ADMIN_EMAILS` variables. `ADMIN_EMAILS` is a comma-separated list of account emails that can open the admin dashboard. Locally, `wrangler pages dev` calls Workers AI remotely, so the Idea Coach works (and is billed) in development too. Secrets are set as Pages secrets in the Cloudflare dashboard (names only here):
 
 | Secret | Used for |
 | --- | --- |
@@ -114,7 +116,7 @@ Bindings are declared in `wrangler.toml`: `DB` (D1), `FILES` (R2), `DOCS` (Durab
 - [Extend UI](https://github.com/extend-hq/ui) (MIT) PDF and Word editors, built on [EmbedPDF](https://www.embedpdf.com) (MIT) and [@extend-ai/react-docx](https://www.npmjs.com/package/@extend-ai/react-docx) (MIT).
 - [Paged.js](https://pagedjs.org) (MIT) for PDF export, [docx](https://docx.js.org) (MIT) for Word export and [mammoth](https://github.com/mwilliamson/mammoth.js) (BSD-2-Clause) for Word import.
 - [Kroki](https://kroki.io) for diagram rendering.
-- Open-weight models on [Workers AI](https://developers.cloudflare.com/workers-ai/) for the Idea Coach: GLM-4.7 Flash (Z.ai), gpt-oss-120b (OpenAI) and Gemma 4 (Google).
+- Open-weight models on [Workers AI](https://developers.cloudflare.com/workers-ai/) for the Idea Coach: GLM-4.7 Flash (Z.ai), gpt-oss-120b (OpenAI), Gemma 4 (Google, also used for OCR) and Whisper large-v3 turbo (OpenAI) for voice input.
 - [University Domains and Names list](https://github.com/Hipo/university-domains-list) by Hipo (MIT) for the schools list.
 - [Untitled UI file icons](https://www.untitledui.com/resources/file-icons) (solid style), used under the Untitled UI license.
 - [Lucide](https://lucide.dev) (ISC) icons in the editor, [DiceBear](https://www.dicebear.com) avatars and [Open Peeps](https://www.openpeeps.com) illustrations.

@@ -45,7 +45,9 @@
     "/ideas",
     "/ideas.html",
     "/project",
-    "/project.html"
+    "/project.html",
+    "/admin",
+    "/admin.html"
   ],
   "exclude": []
 }

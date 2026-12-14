@@ -89,7 +89,7 @@
     history.replaceState(null, "", "/ideas");
     renderChatList();
     var mode = "find";
-    var tracks = [];
+    var track = null;
     var p = state.profile || {};
     var modeCards = el("div", { class: "mode-cards", role: "radiogroup", "aria-label": "How can the coach help?" });
     var start = el("button", { class: "btn btn-primary start-btn", type: "button", text: "Start" });
@@ -107,21 +107,28 @@
       return b;
     }
     drawModes();
-    var trackRow = el("div", { class: "track-picks" }, Object.keys(TRACKS).map(function (t) {
-      var b = el("button", { type: "button", class: "track-pick", "aria-pressed": "false" }, [el("b", { text: TRACKS[t].label }), el("span", { text: TRACKS[t].hint })]);
+    // One project, one track
+    var trackRow = el("div", { class: "track-picks", role: "radiogroup", "aria-label": "Project track" }, Object.keys(TRACKS).map(function (t) {
+      var b = el("button", { type: "button", class: "track-pick", role: "radio", "aria-checked": "false", "data-track": t }, [el("b", { text: TRACKS[t].label }), el("span", { text: TRACKS[t].hint })]);
       b.addEventListener("click", function () {
-        var i = tracks.indexOf(t);
-        if (i > -1) tracks.splice(i, 1); else tracks.push(t);
-        b.setAttribute("aria-pressed", String(i === -1));
-        b.classList.toggle("on", i === -1);
+        track = t;
+        trackRow.querySelectorAll(".track-pick").forEach(function (other) {
+          var on = other.getAttribute("data-track") === t;
+          other.setAttribute("aria-checked", String(on));
+          other.classList.toggle("on", on);
+        });
+        start.disabled = false;
+        start.textContent = "Start";
       });
       return b;
     }));
+    start.disabled = true;
+    start.textContent = "Choose a track to start";
     start.addEventListener("click", async function () {
       start.disabled = true;
       start.textContent = "Starting…";
       try {
-        var data = await K.api("/api/ideas", { method: "POST", body: { mode: mode, tracks: tracks } });
+        var data = await K.api("/api/ideas", { method: "POST", body: { mode: mode, track: track } });
         await loadChats();
         showChat(data);
       } catch (err) {
@@ -138,14 +145,14 @@
         el("p", { class: "muted", text: "A short conversation, then an agent reads the latest research for open problems that fit you, and brings back 10 ideas you can defend to your supervisor." }),
       ]),
       modeCards,
-      el("p", { class: "field-label", text: "Which kind of project? (pick any, or none if you're not sure)" }),
+      el("p", { class: "field-label", text: "Which kind of project is it? Pick one." }),
       trackRow,
       interests.length ? el("p", { class: "muted small start-profile" }, ["From your profile: ", el("b", { text: interests.join(", ") }), p.school ? " · " + p.school.name : "", ". The coach will check these with you."]) : null,
       start,
       el("ol", { class: "how-steps" }, [
         el("li", {}, [el("b", { text: "Talk." }), " A few sharp questions about you, your context and constraints."]),
         el("li", {}, [el("b", { text: "Research." }), " Searches OpenAlex, Semantic Scholar, arXiv, Crossref, Europe PMC and CORE; reads conclusions and future work; checks each gap is still open."]),
-        el("li", {}, [el("b", { text: "Choose." }), " 10 ideas across your tracks, each citing its papers. Discuss, refine, then make one your project."]),
+        el("li", {}, [el("b", { text: "Choose." }), " 10 ideas for your track, each citing its papers. Discuss, refine, then make one your project."]),
       ]),
     ]));
   }
@@ -179,14 +186,15 @@
     var c = state.chat;
     var head = el("header", { class: "chat-head" }, [
       el("div", { class: "chat-title" }, [el("b", { text: c.title }), el("span", { class: "muted small", text: c.mode === "have" ? "Shaping your idea" : "Finding an idea" })]),
-      el("div", { class: "chat-tracks" }, Object.keys(TRACKS).map(function (t) {
-        var on = c.tracks.indexOf(t) > -1;
-        var b = el("button", { type: "button", class: "track-chip" + (on ? " on" : ""), "aria-pressed": String(on), title: TRACKS[t].hint, text: TRACKS[t].label });
+      el("div", { class: "chat-tracks", role: "radiogroup", "aria-label": "Project track" }, Object.keys(TRACKS).map(function (t) {
+        var on = c.tracks[0] === t;
+        var b = el("button", { type: "button", role: "radio", class: "track-chip" + (on ? " on" : ""), "aria-checked": String(on), title: on ? TRACKS[t].hint : "Switch this chat to " + TRACKS[t].label, text: TRACKS[t].label });
         b.addEventListener("click", async function () {
-          var next = on ? c.tracks.filter(function (x) { return x !== t; }) : c.tracks.concat(t);
+          if (on || state.busy) return;
           try {
-            await K.api("/api/ideas/" + encodeURIComponent(c.id), { method: "PATCH", body: { tracks: next } });
-            c.tracks = next;
+            await K.api("/api/ideas/" + encodeURIComponent(c.id), { method: "PATCH", body: { track: t } });
+            c.tracks = [t];
+            K.toast("Next ideas will be " + TRACKS[t].label + " projects");
             renderChat();
           } catch (err) { K.toast(err.message); }
         });
@@ -247,6 +255,22 @@
         stat(stats.searches, "searches"), stat(stats.found, "papers found"), stat(stats.read, "read closely"), stat(stats.fullText, "in full text"), stat((d.gaps || []).length, "gaps"),
       ]));
     }
+    if (d.papers && d.papers.length) {
+      var readCount = d.papers.filter(function (p) { return p.read; }).length;
+      card.append(el("details", { class: "research-more" }, [
+        el("summary", { text: "Papers kept (" + d.papers.length + (readCount ? ", " + readCount + " read closely" : "") + ")" }),
+        el("ol", { class: "paper-list" }, d.papers.slice(0, 80).map(function (p) {
+          return el("li", {}, [
+            el("a", { href: "/paper?id=" + encodeURIComponent(p.id), target: "_blank", rel: "noopener", text: p.title }),
+            el("span", { class: "muted small", text: [p.authors && p.authors.length ? p.authors[0] + (p.authors.length > 1 ? " et al." : "") : null, p.year, p.venue].filter(Boolean).join(" · ") }),
+            el("span", { class: "paper-tags" }, [
+              p.cited ? el("span", { class: "ptag used", text: "Behind " + p.cited + " idea" + (p.cited === 1 ? "" : "s") }) : null,
+              p.read ? el("span", { class: "ptag", text: "Read: " + (p.source || "abstract") }) : null,
+            ]),
+          ]);
+        })),
+      ]));
+    }
     if (d.gaps && d.gaps.length) {
       card.append(el("details", { class: "research-more" }, [el("summary", { text: "Gaps found (" + d.gaps.length + ")" }), el("ol", { class: "gap-list" }, d.gaps.map(function (g) {
         return el("li", {}, [el("span", { class: "gap-type", text: (g.type || "").replace(/_/g, " ") }), g.statement]);
@@ -271,7 +295,9 @@
     var userTurns = state.messages.filter(function (m) { return m.role === "user"; }).length;
     var input = el("textarea", { rows: "1", placeholder: c.status === "ideas" || c.status === "committed" ? "Ask about the ideas, or tell me what's missing…" : "Type your answer…", "aria-label": "Message the Idea Coach", maxlength: "4000" });
     var sendBtn = el("button", { class: "btn btn-primary send-btn", type: "submit", "aria-label": "Send", html: K.icon("arrow") });
-    var form = el("form", { class: "composer" }, [input, sendBtn]);
+    var micBtn = el("button", { class: "mic-btn", type: "button", "aria-label": "Speak instead of typing", title: "Speak instead of typing", html: MIC_ICON });
+    var form = el("form", { class: "composer" }, [input, micBtn, sendBtn]);
+    micBtn.addEventListener("click", function () { recordVoice(form); });
     input.addEventListener("input", function () { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 180) + "px"; });
     input.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
     form.addEventListener("submit", function (e) { e.preventDefault(); var v = input.value.trim(); if (v) { input.value = ""; send(v); } });
@@ -292,9 +318,92 @@
       );
     }
     var wrap = el("div", { class: "composer-wrap" }, [bar, form]);
-    if (state.busy || c.status === "researching") { input.disabled = true; sendBtn.disabled = true; }
+    if (state.busy || c.status === "researching") { input.disabled = true; sendBtn.disabled = true; micBtn.disabled = true; }
+    if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder)) micBtn.hidden = true;
     setTimeout(function () { if (!input.disabled && window.innerWidth > 860) input.focus({ preventScroll: true }); }, 0);
     return wrap;
+  }
+
+  // ---------- voice ----------
+  var MIC_ICON = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg>';
+  var MAX_SECONDS = 180;
+
+  // Record, show a live level meter, then transcribe (Whisper on Workers AI) and send as a message
+  async function recordVoice(form) {
+    if (state.busy) return;
+    var stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    } catch (err) {
+      K.toast(err && err.name === "NotAllowedError" ? "Allow microphone access in your browser to speak your answers." : "No microphone found. You can type instead.");
+      return;
+    }
+    var type = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find(function (t) { return MediaRecorder.isTypeSupported(t); }) || "";
+    var recorder = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 32000 } : undefined);
+    var chunks = [];
+    var cancelled = false;
+    recorder.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+
+    // Live level meter
+    var audio = new (window.AudioContext || window.webkitAudioContext)();
+    var analyser = audio.createAnalyser();
+    analyser.fftSize = 256;
+    audio.createMediaStreamSource(stream).connect(analyser);
+    var levels = new Uint8Array(analyser.frequencyBinCount);
+    var bars = Array.from({ length: 24 }, function () { return el("i"); });
+    var timer = el("span", { class: "rec-time", text: "0:00" });
+    var stopBtn = el("button", { type: "button", class: "btn btn-primary send-btn", "aria-label": "Stop and send", title: "Stop and send", html: K.icon("check") });
+    var cancelBtn = el("button", { type: "button", class: "icon-btn", "aria-label": "Cancel recording", title: "Cancel", html: K.icon("x") });
+    var bar = el("div", { class: "composer recording", role: "status", "aria-live": "polite" }, [
+      el("span", { class: "rec-dot", "aria-hidden": "true" }), el("span", { class: "rec-label", text: "Listening…" }), el("span", { class: "rec-meter", "aria-hidden": "true" }, bars), timer, cancelBtn, stopBtn,
+    ]);
+    form.replaceWith(bar);
+    var started = Date.now();
+    var frame;
+    (function draw() {
+      analyser.getByteFrequencyData(levels);
+      var avg = levels.reduce(function (a, b) { return a + b; }, 0) / levels.length;
+      bars.push(bars.shift());
+      bars[bars.length - 1].style.height = Math.max(3, Math.min(26, avg / 3)) + "px";
+      var meter = bar.querySelector(".rec-meter");
+      if (meter) bars.forEach(function (b) { meter.append(b); });
+      var secs = Math.floor((Date.now() - started) / 1000);
+      timer.textContent = Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0");
+      if (secs >= MAX_SECONDS) return stop();
+      frame = requestAnimationFrame(draw);
+    })();
+
+    function cleanup() {
+      cancelAnimationFrame(frame);
+      stream.getTracks().forEach(function (t) { t.stop(); });
+      audio.close().catch(function () {});
+      document.removeEventListener("keydown", onKey);
+    }
+    function stop() {
+      if (recorder.state !== "inactive") recorder.stop();
+    }
+    function onKey(e) { if (e.key === "Escape") { cancelled = true; stop(); } }
+    document.addEventListener("keydown", onKey);
+    cancelBtn.addEventListener("click", function () { cancelled = true; stop(); });
+    stopBtn.addEventListener("click", stop);
+
+    recorder.onstop = async function () {
+      cleanup();
+      if (cancelled || !chunks.length) { renderChat(); return; }
+      bar.replaceChildren(el("span", { class: "typing-dots" }, [el("i"), el("i"), el("i")]), el("span", { class: "rec-label", text: "Turning your voice into text…" }));
+      try {
+        var blob = new Blob(chunks, { type: (recorder.mimeType || type || "audio/webm").split(";")[0] });
+        var res = await fetch("/api/voice/transcribe?chat=" + encodeURIComponent(state.chat.id), { method: "POST", credentials: "same-origin", headers: { "Content-Type": blob.type }, body: blob });
+        var body = await res.json().catch(function () { return {}; });
+        if (!res.ok) throw new Error(body.error || "Couldn't understand the recording.");
+        renderChat();
+        send(body.text);
+      } catch (err) {
+        K.toast(err.message);
+        renderChat();
+      }
+    };
+    recorder.start(1000);
   }
 
   async function send(text, focusIdeaId) {
@@ -356,9 +465,10 @@
     var stepsEl = el("ol", { class: "progress-steps" });
     var visibleSteps = kind === "more" ? [["ideas", "Writing new ideas from the same research"]] : STEPS;
     visibleSteps.forEach(function (s) { stepsEl.append(el("li", { "data-step": s[0] }, [el("span", { class: "step-dot" }), el("span", { class: "step-label", text: s[1] })])); });
+    var activityEl = el("p", { class: "activity", "aria-live": "polite" });
     var logEl = el("ul", { class: "progress-log" });
     var timer = el("span", { class: "muted small", text: "0:00" });
-    progress.append(el("div", { class: "progress-head" }, [el("span", { class: "research-icon spin", html: K.icon("search") }), el("b", { text: kind === "more" ? "Writing new ideas" : "Researching ideas for you" }), timer]), stepsEl, logEl,
+    progress.append(el("div", { class: "progress-head" }, [el("span", { class: "research-icon spin", html: K.icon("search") }), el("b", { text: kind === "more" ? "Writing new ideas" : "Researching ideas for you" }), timer]), stepsEl, activityEl, logEl,
       el("p", { class: "muted small", text: kind === "more" ? "Usually under a minute." : "This takes 1–3 minutes: it really reads the papers. You can watch, or come back to this chat later." }));
     thread.append(progress);
     thread.scrollTop = thread.scrollHeight;
@@ -374,6 +484,17 @@
         else if (!found) li.className = "done";
       });
       if (step === "done") stepsEl.querySelectorAll("li").forEach(function (li) { li.className = "done"; });
+    }
+    var ACTIVITY = {
+      search: function (t) { return "Searching “" + t + "”"; },
+      read: function (t) { return "Reading “" + t + "”"; },
+      check: function (t) { return "Checking whether “" + t + "” is already solved"; },
+      screen: function (t) { return t; },
+      write: function (t) { return "Writing an idea from: " + t; },
+    };
+    function showActivity(kind, text) {
+      activityEl.textContent = (ACTIVITY[kind] || String)(text);
+      activityEl.className = "activity shimmer a-" + kind;
     }
     function addLog(text, icon) {
       logEl.append(el("li", { class: "log-" + (icon || "") , text: text }));
@@ -404,7 +525,8 @@
           if (!line) return;
           var ev;
           try { ev = JSON.parse(line.slice(6)); } catch (e) { return; }
-          if (ev.type === "step") markStep(ev.step);
+          if (ev.type === "step") { markStep(ev.step); if (ev.step === "done") activityEl.textContent = ""; }
+          else if (ev.type === "activity") showActivity(ev.kind, ev.text);
           else if (ev.type === "log") addLog(ev.text, ev.icon);
           else if (ev.type === "plan") addLog("Search plan: " + ev.angles.map(function (a) { return a.query; }).slice(0, 4).join(" · ") + (ev.angles.length > 4 ? " …" : ""), "plan");
           else if (ev.type === "gaps") addLog(ev.gaps.length + " gaps recorded", "gap");
@@ -476,7 +598,7 @@
     var dismiss = el("button", { type: "button", class: "icon-btn", "aria-label": "Not for me", title: "Not for me", html: K.icon("x") });
     dismiss.addEventListener("click", function () { setStatus(idea, "dismissed"); });
     card.append(
-      el("div", { class: "idea-top" }, [trackBadge(idea.track), chosen ? el("span", { class: "chosen-badge", text: "Your project" }) : null, el("span", { class: "spacer" }), chosen ? null : like, chosen ? null : dismiss]),
+      el("div", { class: "idea-top" }, [trackBadge(idea.track), idea.ethics && idea.ethics.review === "irb" ? el("span", { class: "irb-badge", title: "Involves people: needs ethics board (IRB) approval before data collection", text: "IRB review" }) : null, chosen ? el("span", { class: "chosen-badge", text: "Your project" }) : null, el("span", { class: "spacer" }), chosen ? null : like, chosen ? null : dismiss]),
       el("h3", { text: idea.title }),
       el("p", { class: "idea-one", text: idea.one_liner }),
       el("p", { class: "idea-gap" }, [el("b", { text: "Gap: " }), idea.gap]),
@@ -546,6 +668,12 @@
         section("Skills", idea.skills),
         section("Risks", idea.risks),
         section("Timeline", idea.timeline),
+        idea.ethics ? el("section", { class: "idea-section ethics e-" + idea.ethics.review }, [
+          el("h4", { text: idea.ethics.review === "irb" ? "Ethics: needs IRB approval" : "Ethics" }),
+          idea.ethics.why ? el("p", { text: idea.ethics.why }) : null,
+          idea.ethics.considerations && idea.ethics.considerations.length ? el("ul", {}, idea.ethics.considerations.map(function (c) { return el("li", { text: c }); })) : null,
+          idea.ethics.review === "irb" ? el("p", { class: "small muted", text: "Approval usually takes a few weeks and must come before any data collection with people. If you make this your project, an “Ethics (IRB) approval” milestone is added near the start." }) : null,
+        ]) : null,
         idea.questions && idea.questions.length ? el("section", { class: "idea-section questions" }, [el("h4", { text: "Answer these before you commit" }), el("ul", {}, idea.questions.map(function (q) { return el("li", { text: q }); }))]) : null,
       ]),
       el("div", { class: "card-actions modal-foot" }, [
@@ -584,7 +712,7 @@
         el("li", {}, [el("b", { text: "A project" }), " with the idea, its gap and evidence, ready for teammates."]),
         el("li", {}, [el("b", { text: "A proposal document" }), " with your title and name on the cover and a first draft of Chapter 1 (" + ((state.profile && state.profile.school && /ashesi/i.test(state.profile.school.name)) ? "Ashesi template" : "proposal template") + ")."]),
         el("li", {}, [el("b", { text: "A collection" }), " of the " + (idea.evidence || []).length + " papers" + ((idea.datasets || []).length ? " and " + idea.datasets.length + " datasets" : "") + " behind it."]),
-        el("li", {}, [el("b", { text: "Milestones" }), " from topic selection to final defense, spaced across your timeline."]),
+        el("li", {}, [el("b", { text: "Milestones" }), " from topic selection to final defense, spaced across your timeline" + (idea.ethics && idea.ethics.review === "irb" ? ", including ethics (IRB) approval early on." : ".")]),
       ]),
       el("div", { class: "card-actions" }, [go, el("button", { class: "btn btn-ghost", type: "button", text: "Not yet", onclick: close })]),
     ]));

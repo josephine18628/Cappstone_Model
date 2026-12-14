@@ -62,6 +62,16 @@ function chapterOne(seed) {
   ];
 }
 
+// The Ethics section: what the ethics board (IRB) will look at, from the idea's assessment
+function ethicsSection(seed) {
+  const e = seed && seed.ethics;
+  if (!e) return [hint("Who could be affected, what approval you need, and how you will protect participants and their data.")];
+  const intro = e.review === "irb"
+    ? `This project involves people, so it requires approval from the Institutional Review Board (IRB) before any data is collected. ${e.why || ""}`.trim()
+    : e.why || "This project does not involve human participants or personal data; it will still follow the university's research ethics guidelines.";
+  return [justified(intro), ...(e.considerations && e.considerations.length ? [bullets(e.considerations)] : [])];
+}
+
 function references(seed) {
   const refs = seed && Array.isArray(seed.references) && seed.references.length ? seed.references : null;
   return refs ? refs.map((r, i) => p(`[${i + 1}] ${r}`)) : [hint("[1] Author, A. (Year). Title of the work. Publisher or Journal, volume(issue), pages. https://doi.org/…")];
@@ -157,6 +167,7 @@ export function ASHESI_TEMPLATE(name = "Your Full Name", seed = null) {
       h(3, "Non-Functional Requirements"),
       h(2, "Proposed System"),
       h(2, "Ethics"),
+      ...ethicsSection(seed),
       pageBreak(),
 
       front("References"),
@@ -177,10 +188,10 @@ export function PROPOSAL_TEMPLATE(name = "Your Full Name", seed = null) {
   const type = (seed && PROJECT_TYPES[seed.track]) || "Capstone Project";
   const track = seed && seed.track;
   const methodChapter = track === "thesis"
-    ? [h(1, "Research Design"), h(2, "Research Questions and Hypotheses"), ...(seed && seed.research_questions ? [bullets(seed.research_questions)] : [hint("List your research questions and testable hypotheses.")]), h(2, "Method"), hint("Study design, participants or data, procedure, analysis."), h(2, "Ethics")]
+    ? [h(1, "Research Design"), h(2, "Research Questions and Hypotheses"), ...(seed && seed.research_questions ? [bullets(seed.research_questions)] : [hint("List your research questions and testable hypotheses.")]), h(2, "Method"), hint("Study design, participants or data, procedure, analysis."), h(2, "Ethics"), ...ethicsSection(seed)]
     : track === "entrepreneurship"
-      ? [h(1, "Venture Design"), h(2, "Customer and Problem"), h(2, "Value Proposition"), h(2, "Business Model"), h(2, "Validation Plan"), hint("The experiments that will prove demand: interviews, pilots, pre-sales.")]
-      : [h(1, "Requirements and Design"), h(2, "Stakeholders and Users"), h(2, "Functional Requirements"), h(2, "Non-Functional Requirements"), h(2, "System Design"), h(2, "Evaluation Plan")];
+      ? [h(1, "Venture Design"), h(2, "Customer and Problem"), h(2, "Value Proposition"), h(2, "Business Model"), h(2, "Validation Plan"), hint("The experiments that will prove demand: interviews, pilots, pre-sales."), h(2, "Ethics"), ...ethicsSection(seed)]
+      : [h(1, "Requirements and Design"), h(2, "Stakeholders and Users"), h(2, "Functional Requirements"), h(2, "Non-Functional Requirements"), h(2, "System Design"), h(2, "Evaluation Plan"), h(2, "Ethics"), ...ethicsSection(seed)];
   return {
     type: "doc",
     content: [

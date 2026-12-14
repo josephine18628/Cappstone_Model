@@ -1,17 +1,25 @@
 // Guards the app pages and rejects cross-site writes to the API.
 // Only runs on the paths listed in src/_routes.json.
 import { json, getSessionUser } from "../lib/auth.js";
+import { isAdmin } from "../lib/admin.js";
 
-const APP_PAGES = ["/dashboard", "/research", "/paper", "/reader", "/library", "/datasets", "/dataset", "/team", "/projects", "/milestones", "/settings", "/documents", "/doc", "/doc-print", "/file", "/onboarding", "/resources", "/diagram", "/ideas", "/project"];
+// Record activity for the admin dashboard, at most every 10 minutes per person, off the request's critical path
+function touch(env, user, waitUntil) {
+  if (!user || (user.last_seen_at && Date.now() - user.last_seen_at < 10 * 60 * 1000)) return;
+  const update = env.DB.prepare("UPDATE users SET last_seen_at = ? WHERE id = ?").bind(Date.now(), user.id).run().catch(() => {});
+  if (waitUntil) waitUntil(update);
+}
+
+const APP_PAGES = ["/dashboard", "/research", "/paper", "/reader", "/library", "/datasets", "/dataset", "/team", "/projects", "/milestones", "/settings", "/documents", "/doc", "/doc-print", "/file", "/onboarding", "/resources", "/diagram", "/ideas", "/project", "/admin"];
 const PROTECTED = new Set(APP_PAGES.flatMap((p) => [p, `${p}.html`]));
 // API routes that need a signed-in user; handlers read it from data.user
-const PRIVATE_API = ["/api/papers/", "/api/datasets/", "/api/library/", "/api/library", "/api/team", "/api/projects", "/api/milestones", "/api/account", "/api/documents", "/api/files", "/api/schools", "/api/onboarding", "/api/diagrams", "/api/ideas"];
+const PRIVATE_API = ["/api/papers/", "/api/datasets/", "/api/library/", "/api/library", "/api/team", "/api/projects", "/api/milestones", "/api/account", "/api/documents", "/api/files", "/api/schools", "/api/onboarding", "/api/diagrams", "/api/ideas", "/api/voice", "/api/admin"];
 const GUEST_ONLY = new Set(["/login", "/login.html", "/signup", "/signup.html"]);
 // Accounts live on the custom domain; Turnstile only accepts tokens issued there
 const CANONICAL_HOST = "kowari.visiostudioworks.com";
 const PAGES_HOST = "kowari.pages.dev";
 
-export async function onRequest({ request, env, next, data }) {
+export async function onRequest({ request, env, next, data, waitUntil }) {
   const url = new URL(request.url);
   const path = url.pathname.length > 1 ? url.pathname.replace(/\/$/, "") : url.pathname;
 
@@ -22,6 +30,7 @@ export async function onRequest({ request, env, next, data }) {
   if (PRIVATE_API.some((prefix) => path === prefix || path.startsWith(prefix))) {
     data.user = await getSessionUser(request, env);
     if (!data.user) return json({ error: "Please log in again." }, 401);
+    touch(env, data.user, waitUntil);
     return next();
   }
 
@@ -40,6 +49,9 @@ export async function onRequest({ request, env, next, data }) {
       return Response.redirect(new URL(`/onboarding${next !== "/dashboard" ? `?next=${encodeURIComponent(next)}` : ""}`, url).toString(), 302);
     }
     if (user && user.onboarded_at && onboarding) return Response.redirect(new URL("/dashboard", url).toString(), 302);
+    // The admin area is only for people listed in ADMIN_EMAILS
+    if (user && (path === "/admin" || path === "/admin.html") && !isAdmin(env, user)) return Response.redirect(new URL("/dashboard", url).toString(), 302);
+    touch(env, user, waitUntil);
   }
 
   const response = await next();

@@ -34,6 +34,7 @@
     zoomout: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M8 11h6"/>',
     database: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
     download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+    shield: '<path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>',
     shapes: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><circle cx="17" cy="7" r="3.5"/><path d="M12 13.5l4.5 7.5h-9z"/>',
     upload: '<path d="M12 16V5M7 10l5-5 5 5M5 20h14"/>',
     chart: '<path d="M4 20V4M4 20h16M8 16l4-5 3 3 5-7"/>',
@@ -219,6 +220,14 @@
         img.alt = "";
         img.src = avatarUrl(user.avatar, 96);
         img.onload = function () { avatar.textContent = ""; avatar.appendChild(img); avatar.classList.add("has-img"); };
+      }
+      // Admins get a link to the admin dashboard
+      if (user.isAdmin && !document.querySelector('.sidebar-foot a[href="/admin"]')) {
+        var foot = document.querySelector(".sidebar-foot");
+        var on = app.getAttribute("data-page") === "admin";
+        var link = el("a", { class: "nav-item" + (on ? " active" : ""), href: "/admin", html: icon("shield") + '<span class="nav-label">Admin</span>' });
+        if (on) link.setAttribute("aria-current", "page");
+        foot.insertBefore(link, foot.firstChild);
       }
       app.classList.remove("loading");
     });

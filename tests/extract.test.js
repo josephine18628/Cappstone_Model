@@ -116,3 +116,53 @@ test("readFullText tries sources in order and never throws", async () => {
     globalThis.fetch = realFetch;
   }
 });
+
+import { sectionsFromFlatText, extractJpegs } from "../lib/papers/extract.js";
+import { readFileSync } from "node:fs";
+
+test("sectionsFromFlatText splits PDF text where headings run into paragraphs", () => {
+  const text = "Abstract We study X.\n1 Introduction This paper does things for many people in Ghana and elsewhere.\nmore text here. 4 Results Our results are good. 5 Conclusion and Future WorkWe introduced FACTSCORE, a metric for long-form generation. In future work we will extend it to Twi and other languages across Africa. 6 Limitations Only English was studied in this paper and that is a clear limit for generalisation to other languages. References [1] A. Some ref.";
+  const sections = sectionsFromFlatText(text);
+  assert.deepEqual(sections.map((s) => s.title), ["Abstract", "1 Introduction", "4 Results", "5 Conclusion and Future Work", "6 Limitations", "References"]);
+  const out = pickInsights(sections);
+  assert.match(out.futureWork, /extend it to Twi/);
+  assert.match(out.limitations, /Only English was studied/);
+  assert.ok(!JSON.stringify(out).includes("Some ref"));
+});
+
+test("extractJpegs finds the page image inside a scanned PDF", () => {
+  const bytes = new Uint8Array(readFileSync(new URL("./fixtures/scanned-page.pdf", import.meta.url)));
+  const [jpeg] = extractJpegs(bytes);
+  assert.ok(jpeg.length > 20000);
+  assert.deepEqual([jpeg[0], jpeg[1], jpeg[jpeg.length - 2], jpeg[jpeg.length - 1]], [0xff, 0xd8, 0xff, 0xd9]);
+  assert.equal(extractJpegs(new Uint8Array([1, 2, 3])).length, 0);
+});
+
+test("readFullText reads text PDFs through conversion and scanned PDFs through OCR", async () => {
+  const realFetch = globalThis.fetch;
+  const pdfBytes = new Uint8Array(readFileSync(new URL("./fixtures/scanned-page.pdf", import.meta.url)));
+  globalThis.fetch = async () => new Response(pdfBytes, { status: 200, headers: { "Content-Type": "application/pdf" } });
+  try {
+    const paper = { fulltext: [{ kind: "pdf", url: "https://example.org/a.pdf", label: "PDF (example.org)" }] };
+    const longText = `${"Intro words. ".repeat(300)}\n5 Conclusion\nWe built an offline tutor for rural schools that works on cheap phones and helped pupils read. In future work we will extend it to Ewe and Dagbani speakers in the north.\nReferences [1] X.`;
+    const text = await readFullText(paper, { toMarkdown: async () => longText });
+    assert.equal(text.source, "PDF (example.org)");
+    assert.match(text.futureWork, /Ewe and Dagbani/);
+
+    let ocrPages = 0;
+    const scanned = await readFullText(paper, {
+      toMarkdown: async () => "",
+      ocrImages: async (jpegs) => { ocrPages = jpegs.length; return `Abstract\nWe study offline tutoring for many rural pupils across several districts in Ghana in this paper.\n5. Conclusion\nWe built an offline tutor for rural schools in Ghana that pupils used daily for a whole term.\n6. Future Work\nWe will extend it to Ewe and Dagbani speakers and to teachers' dashboards in later studies.\n7. Limitations\nThe study only covered one district with a small sample, so results may not generalise widely.`; },
+    });
+    assert.equal(ocrPages, 1);
+    assert.equal(scanned.source, "PDF (example.org) (OCR, 1 pages)");
+    assert.match(scanned.futureWork, /Ewe and Dagbani/);
+    assert.match(scanned.limitations, /one district/);
+
+    // Not a PDF (a login page, say): skipped without throwing
+    globalThis.fetch = async () => new Response("<html>login</html>", { status: 200 });
+    assert.equal(await readFullText(paper, { toMarkdown: async () => longText }), null);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});

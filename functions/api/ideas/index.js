@@ -20,11 +20,14 @@ export async function onRequestGet({ env, data }) {
   });
 }
 
-// { mode: "find" | "have", tracks: [...] }
+// { mode: "find" | "have", track: "applied" | "entrepreneurship" | "thesis" }
 export async function onRequestPost({ request, env, data, waitUntil }) {
   const body = (await readJson(request)) || {};
   const mode = body.mode === "have" ? "have" : "find";
-  const tracks = [...new Set((Array.isArray(body.tracks) ? body.tracks : []).filter((t) => TRACK_IDS.includes(t)))];
+  // One project, one track: Applied, Entrepreneurship or Thesis
+  const track = TRACK_IDS.includes(body.track) ? body.track : (Array.isArray(body.tracks) ? body.tracks : []).find((t) => TRACK_IDS.includes(t));
+  if (!track) return json({ error: "Choose a track: Applied, Entrepreneurship or Thesis." }, 400);
+  const tracks = [track];
   const wait = await retryAfter(env, LIMITS.ideaChats, data.user.id);
   if (wait) return tooManyRequests(wait, "You've started a lot of idea chats today.");
   await recordAttempt(env, LIMITS.ideaChats, data.user.id);
@@ -34,7 +37,7 @@ export async function onRequestPost({ request, env, data, waitUntil }) {
   const id = crypto.randomUUID();
   const brief = briefFromProfile(profile, tracks);
   await env.DB.prepare("INSERT INTO idea_chats (id, user_id, mode, tracks, title, status, brief, coverage, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'interview', ?, ?, ?, ?)")
-    .bind(id, data.user.id, mode, JSON.stringify(tracks), mode === "have" ? "My idea" : "Finding an idea", JSON.stringify(brief), JSON.stringify(cleanCoverage({})), now, now).run();
+    .bind(id, data.user.id, mode, JSON.stringify(tracks), mode === "have" ? "My idea" : "Finding an idea", JSON.stringify(brief), JSON.stringify(cleanCoverage({ track: 1 })), now, now).run();
   const chat = await loadChat(env, id, data.user.id);
 
   let opening;

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" data-system="loopo">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin | Kowari</title>
+  <link rel="shortcut icon" type="image/svg+xml" href="/assets/images/logos/favicon.svg">
+  <link rel="stylesheet" href="/app/loopo.css?v=01ebacerb8u">
+  <link rel="stylesheet" href="/app/app.css?v=01ebacerb8u">
+</head>
+<body>
+  <div class="app loading" data-page="admin" data-title="Admin">
+    <div class="main">
+      <main class="canvas admin">
+        <div class="page-head">
+          <div>
+            <h1>Admin</h1>
+            <p>Everything happening across Kowari: people, AI usage and cost, research runs and schools.</p>
+          </div>
+        </div>
+        <div class="admin-bar">
+          <div class="idea-tabs" role="tablist" aria-label="Admin sections">
+            <button type="button" role="tab" data-tab="overview" aria-selected="true">Overview</button>
+            <button type="button" role="tab" data-tab="users" aria-selected="false">Users</button>
+            <button type="button" role="tab" data-tab="ai" aria-selected="false">AI usage</button>
+            <button type="button" role="tab" data-tab="research" aria-selected="false">Research runs</button>
+            <button type="button" role="tab" data-tab="schools" aria-selected="false">Schools</button>
+          </div>
+          <span class="spacer"></span>
+          <div class="range" role="group" aria-label="Date range">
+            <button type="button" data-days="7">7 days</button>
+            <button type="button" data-days="30" class="on" aria-pressed="true">30 days</button>
+            <button type="button" data-days="90">90 days</button>
+            <button type="button" data-days="365">1 year</button>
+          </div>
+        </div>
+        <div id="admin-view"><p class="muted loading-line">Loading…</p></div>
+      </main>
+    </div>
+  </div>
+  <script src="/app/shell.js?v=01ebacerb8u"></script>
+  <script src="/app/admin.js?v=01ebacerb8u"></script>
+</body>
+</html>

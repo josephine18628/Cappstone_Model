@@ -28,7 +28,8 @@ export async function onRequestPost({ request, env, data, params, waitUntil }) {
   await saveChat(env, chat.id, { status: "researching", researchStartedAt: Date.now(), researchError: null });
   const profile = await loadProfile(env, data.user);
   const meta = { userId: data.user.id, chatId: chat.id };
-  const tracks = chat.tracks.length ? chat.tracks : (chat.brief.tracks || []).filter((t) => TRACK_IDS.includes(t));
+  // One track per project (older chats may list several: the first one counts)
+  const tracks = (chat.tracks.length ? chat.tracks : (chat.brief.tracks || []).filter((t) => TRACK_IDS.includes(t))).slice(0, 1);
 
   const { readable, writable } = new TransformStream();
   const writer = writable.getWriter();
@@ -50,7 +51,7 @@ export async function onRequestPost({ request, env, data, params, waitUntil }) {
     try {
       let result;
       if (kind === "search") {
-        result = await runResearch({ env, ai, tools: realTools(env), brief: chat.brief, profile: { ...profile, name: data.user.name }, tracks, emit, meta, feedback });
+        result = await runResearch({ env, ai, tools: realTools(env, meta), brief: chat.brief, profile: { ...profile, name: data.user.name }, tracks, emit, meta, feedback });
       } else {
         const corpus = new Corpus(chat.corpus);
         const previous = await listIdeas(env, chat.id);
@@ -78,7 +79,8 @@ export async function onRequestPost({ request, env, data, params, waitUntil }) {
         ? `Searched ${stats.searches} angles, found ${stats.found} papers, read ${stats.read} closely and recorded ${result.corpus.gaps.length} gaps`
         : `Wrote ${result.ideas.length} new ideas from the same research`;
       const gaps = result.corpus.gaps.map((g) => ({ ...g, statement: humanise(g.statement, result.corpus), quote: humanise(g.quote, result.corpus) }));
-      const researchMessage = await addMessage(env, chat.id, "research", summary, { kind, batch, stats, gaps, log, feedback, ms: result.ms || null });
+      const papers = result.corpus.summary(result.ideas);
+      const researchMessage = await addMessage(env, chat.id, "research", summary, { kind, batch, stats, gaps, papers, log, feedback, ms: result.ms || null });
       const reply = await addMessage(env, chat.id, "assistant", String(result.presentation.reply || "").slice(0, 1600), {
         quickReplies: (result.presentation.quick_replies || []).map((q) => String(q).slice(0, 70)).slice(0, 4),
         batch,

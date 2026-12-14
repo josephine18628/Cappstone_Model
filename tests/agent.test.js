@@ -81,6 +81,17 @@ test("runResearch plans, searches, reads, finds gaps and returns 10 grounded ide
   assert.deepEqual(steps, ["plan", "search", "screen", "read", "gaps", "ideas", "done"]);
   assert.ok(events.some((e) => e.type === "log" && /Novelty check/.test(e.text)));
   assert.match(out.presentation.reply, /Which excites you/);
+  // Live activity names what the agent is doing right now: queries, paper titles, the gap being written up
+  const activity = events.filter((e) => e.type === "activity");
+  for (const kind of ["search", "screen", "read", "check", "write"]) assert.ok(activity.some((e) => e.kind === kind), kind);
+  const titles = new Set(Object.values(out.corpus.papers).map((p) => p.title));
+  assert.ok(activity.filter((e) => e.kind === "read").every((e) => titles.has(e.text)), "reads are named by paper title");
+  // "Found N papers" counts every distinct paper, novelty checks included, so it's never below the list
+  const papers = out.corpus.summary(out.ideas);
+  assert.ok(out.corpus.stats.found >= papers.length);
+  assert.ok(papers[0].cited > 0, "the papers behind the ideas come first");
+  assert.ok(papers.every((p, i) => i === 0 || p.cited <= papers[i - 1].cited));
+  assert.ok(papers.some((p) => p.read && p.source));
 });
 
 test("runResearch recovers when the planner, screener, reader and presenter fail", async () => {

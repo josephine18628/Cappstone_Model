@@ -25,9 +25,12 @@ export async function onRequestPatch({ request, env, data, params }) {
   const body = (await readJson(request)) || {};
   const fields = {};
   if (body.title !== undefined) fields.title = cleanText(body.title, 80) || chat.title;
-  if (Array.isArray(body.tracks)) {
-    fields.tracks = [...new Set(body.tracks.filter((t) => TRACK_IDS.includes(t)))];
-    fields.brief = { ...chat.brief, tracks: fields.tracks };
+  // Switch the chat to another track (still exactly one)
+  const track = TRACK_IDS.includes(body.track) ? body.track : Array.isArray(body.tracks) ? body.tracks.find((t) => TRACK_IDS.includes(t)) : null;
+  if (body.track !== undefined || body.tracks !== undefined) {
+    if (!track) return json({ error: "Choose a track: Applied, Entrepreneurship or Thesis." }, 400);
+    fields.tracks = [track];
+    fields.brief = { ...chat.brief, tracks: [track] };
   }
   await saveChat(env, chat.id, fields);
   return json({ ok: true });
