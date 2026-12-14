@@ -110,6 +110,13 @@
     },
   ];
 
+  // "Used 5 min ago · connected 3 Dec", or just when it connected if it hasn't been used yet
+  function usage(c) {
+    var since = c.connectedAt || c.createdAt;
+    if (c.lastUsedAt) return "Used " + ago(c.lastUsedAt) + (since ? " · connected " + ago(since) : "");
+    return "Connected " + ago(since) + " · not used yet";
+  }
+
   // The most recent connection that looks like this app
   function connectionFor(app) {
     if (!data || !app.match) return null;
@@ -259,7 +266,7 @@
         window.KowariAgents.tile(chosen.logo, 44),
         el("div", { class: "agent-detail-text" }, [
           el("b", {}, [chosen.name, c ? el("span", { class: "agent-state" + (live ? " live" : "") }, [el("i"), live ? "Active now" : "Connected"]) : null]),
-          el("span", { class: "muted small", text: c ? "Last used " + ago(c.lastUsedAt) + " · " + chosen.steps.length + " steps if you need to redo it" : chosen.how + " · " + chosen.time + " · " + chosen.steps.length + " steps" }),
+          el("span", { class: "muted small", text: c ? usage(c) : chosen.how + " · " + chosen.time + " · " + chosen.steps.length + " steps" }),
         ]),
         setup,
       ]);
@@ -293,14 +300,14 @@
       el("div", { class: "agents-grid" }, [
         el("section", { class: "card" }, [
           el("div", { class: "card-head" }, [el("div", {}, [el("h2", { text: "Connected apps" }), el("p", { text: "Apps that signed in with your Kowari account." })])]),
-          data.apps.length ? el("ul", { class: "agent-list" }, data.apps.map(function (a) { return row(a.name, "Connected " + ago(a.connectedAt) + " · last used " + ago(a.lastUsedAt), revoke(a.id, "Disconnect")); })) : el("p", { class: "muted small", text: "No apps connected yet. Pick an assistant above to get started." }),
+          data.apps.length ? el("ul", { class: "agent-list" }, data.apps.map(function (a) { return row(a.name, usage(a), revoke(a.id, "Disconnect")); })) : el("p", { class: "muted small", text: "No apps connected yet. Pick an assistant above to get started." }),
           el("div", { class: "mcp-url" }, [el("span", { class: "muted small", text: "Kowari's MCP server" }), codeBlock(MCP)]),
         ]),
         el("section", { class: "card" }, [
           el("div", { class: "card-head" }, [el("div", {}, [el("h2", { text: "Personal access tokens" }), el("p", { text: "For tools that don't sign in. Treat a token like a password." })])]),
           freshToken ? el("div", { class: "token-once", role: "status" }, [el("b", { text: "Your new token. Copy it now: it won't be shown again." }), codeBlock(freshToken)]) : null,
           form,
-          data.tokens.length ? el("ul", { class: "agent-list" }, data.tokens.map(function (t) { return row(t.name, t.prefix + "… · created " + ago(t.createdAt) + " · last used " + ago(t.lastUsedAt), revoke(t.id, "Revoke")); })) : null,
+          data.tokens.length ? el("ul", { class: "agent-list" }, data.tokens.map(function (t) { return row(t.name, t.prefix + "… · " + (t.lastUsedAt ? "used " + ago(t.lastUsedAt) : "not used yet") + " · created " + ago(t.createdAt), revoke(t.id, "Revoke")); })) : null,
         ]),
       ]),
       data.recent.length ? el("section", { class: "card" }, [

@@ -10,9 +10,13 @@ export async function onRequestGet({ env, data }) {
     env.DB.prepare("SELECT id, name, prefix, created_at, last_used_at FROM api_tokens WHERE user_id = ? AND kind = 'personal' AND revoked_at IS NULL ORDER BY created_at DESC").bind(me).all(),
     // One row per app connection (a grant: its first access token, renewed through refresh tokens)
     env.DB.prepare(
-      `SELECT COALESCE(parent_id, id) AS grant_id, name, MIN(created_at) AS connected_at, MAX(last_used_at) AS last_used_at
-       FROM api_tokens WHERE user_id = ? AND kind IN ('oauth', 'refresh') AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?)
-       GROUP BY grant_id ORDER BY connected_at DESC`,
+      // Use is recorded on the short-lived access tokens, so "last used" reads every token of the grant
+      // (expired and rotated ones too); a grant is listed while any of its tokens is still valid
+      `SELECT grant_id, name, connected_at, last_used_at FROM (
+         SELECT COALESCE(parent_id, id) AS grant_id, MAX(name) AS name, MIN(created_at) AS connected_at, MAX(last_used_at) AS last_used_at,
+           MAX(CASE WHEN revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?2) THEN 1 ELSE 0 END) AS live
+         FROM api_tokens WHERE user_id = ?1 AND kind IN ('oauth', 'refresh') GROUP BY grant_id
+       ) WHERE live = 1 ORDER BY connected_at DESC`,
     ).bind(me, now).all(),
     env.DB.prepare(
       `SELECT c.tool, c.ok, c.created_at, t.name AS agent FROM agent_calls c LEFT JOIN api_tokens t ON t.id = c.token_id

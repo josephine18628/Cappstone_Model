@@ -109,3 +109,25 @@ test("personal tokens: created once, listed by prefix, revocable; revoke endpoin
   const { token: other } = await createPersonalToken(env, user.id, "x");
   assert.equal(await userFromBearer(bearer(other + "x"), env), null);
 });
+
+test("a connected app still shows when it was last used after its access token expires", async () => {
+  const DB = createD1();
+  const run = (sql, ...a) => DB.raw.prepare(sql).run(...a);
+  run("INSERT INTO users (id, name, email, password_hash, created_at) VALUES ('u1', 'Ama', 'ama@example.com', 'x', 0)");
+  const now = Date.now();
+  const hour = 3600000;
+  // Claude connected 3 h ago; its first access token (used 2 h ago) expired; a refreshed one (used 90 min ago) expired too
+  run("INSERT INTO api_tokens (id, user_id, kind, name, token_hash, prefix, parent_id, created_at, expires_at, last_used_at) VALUES ('a1', 'u1', 'oauth', 'Claude', 'h1', 'kat_', NULL, ?, ?, ?)", now - 3 * hour, now - 2 * hour, now - 2 * hour);
+  run("INSERT INTO api_tokens (id, user_id, kind, name, token_hash, prefix, parent_id, created_at, expires_at, last_used_at, revoked_at) VALUES ('r1', 'u1', 'refresh', 'Claude', 'h2', 'krt_', 'a1', ?, ?, NULL, ?)", now - 3 * hour, now + 90 * 24 * hour, now - 2 * hour);
+  run("INSERT INTO api_tokens (id, user_id, kind, name, token_hash, prefix, parent_id, created_at, expires_at, last_used_at) VALUES ('a2', 'u1', 'oauth', 'Claude', 'h3', 'kat_', 'a1', ?, ?, ?)", now - 2 * hour, now - hour, now - 1.5 * hour);
+  run("INSERT INTO api_tokens (id, user_id, kind, name, token_hash, prefix, parent_id, created_at, expires_at) VALUES ('r2', 'u1', 'refresh', 'Claude', 'h4', 'krt_', 'a1', ?, ?)", now - 2 * hour, now + 90 * 24 * hour);
+  // A disconnected app (everything revoked) is not listed
+  run("INSERT INTO api_tokens (id, user_id, kind, name, token_hash, prefix, created_at, expires_at, last_used_at, revoked_at) VALUES ('x1', 'u1', 'oauth', 'ChatGPT', 'h5', 'kat_', ?, ?, ?, ?)", now - hour, now + hour, now - hour, now - 1000);
+  const res = await agents.onRequestGet({ env: { DB }, data: { user: { id: "u1" } } });
+  const { apps } = await res.json();
+  assert.equal(apps.length, 1);
+  assert.equal(apps[0].name, "Claude");
+  assert.equal(apps[0].id, "a1");
+  assert.equal(apps[0].lastUsedAt, now - 1.5 * hour);
+  assert.equal(apps[0].connectedAt, now - 3 * hour);
+});
