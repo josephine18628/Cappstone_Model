@@ -93,3 +93,40 @@ test("the endpoint is for admins only", async () => {
   assert.equal(body.checks.length, 1);
   assert.equal(body.checks[0].id, "d1");
 });
+
+import { readSecret, describeSecret, resolveSecrets, resetSecrets, secretSources } from "../lib/secrets.js";
+
+test("secrets: text, other capitalisations, Secrets Store bindings, empty values", async () => {
+  const store = (v) => ({ get: async () => v });
+  assert.equal(await readSecret({ GITHUB_TOKEN: " t " }, "GITHUB_TOKEN"), "t");
+  assert.equal(await readSecret({ GitHub_TOKEN: "t" }, "GITHUB_TOKEN"), "t");
+  assert.equal(await readSecret({ GITHUB_TOKEN: store("s") }, "GITHUB_TOKEN"), "s");
+  assert.equal(await readSecret({ GITHUB_TOKEN: "" }, "GITHUB_TOKEN"), "");
+  assert.equal(await readSecret({ S2_API_KEY: "k" }, "SEMANTIC_SCHOLAR_API", "S2_API_KEY"), "k");
+  assert.deepEqual(await describeSecret({ GITHUB_TOKEN: "" }, "GITHUB_TOKEN"), { name: "GITHUB_TOKEN", savedAs: undefined, found: "empty" });
+  assert.equal((await describeSecret({ GITHUB_TOKEN: store("") }, "GITHUB_TOKEN")).found, "store-empty");
+  assert.equal((await describeSecret({ GitHub_TOKEN: "x" }, "GITHUB_TOKEN")).savedAs, "GitHub_TOKEN");
+
+  resetSecrets();
+  const env = { GitHub_TOKEN: "gh", SEMANTIC_SCHOLAR_API: store("s2"), CORE_API: "", TURNSTILE_SECRET: "ts" };
+  await resolveSecrets(env);
+  assert.equal(env.GITHUB_TOKEN, "gh", "copied to the expected name");
+  assert.equal(env.SEMANTIC_SCHOLAR_API, "s2", "read from the Secrets Store");
+  assert.deepEqual(secretSources.GITHUB_TOKEN, { source: "renamed", savedAs: "GitHub_TOKEN" });
+  assert.equal(secretSources.SEMANTIC_SCHOLAR_API.source, "store");
+  assert.equal(secretSources.CORE_API.source, "empty");
+  assert.equal(secretSources.OPENALEX_API.source, "missing");
+});
+
+test("Status lists each secret without revealing it", async () => {
+  resetSecrets();
+  const env = { GITHUB_TOKEN: "", TURNSTILE_SECRET: "secret-value", CORE_API: "core-value" };
+  await resolveSecrets(env);
+  const report = await runChecks(env, { only: ["secret-github_token", "secret-turnstile_secret", "secret-core_api", "secret-openalex_api"] });
+  const by = Object.fromEntries(report.checks.map((c) => [c.name, c]));
+  assert.equal(by.GITHUB_TOKEN.state, "fail");
+  assert.match(by.GITHUB_TOKEN.detail, /value is empty/);
+  assert.equal(by.TURNSTILE_SECRET.state, "ok");
+  assert.equal(by.OPENALEX_API.state, "off");
+  assert.ok(!JSON.stringify(report).includes("secret-value") && !JSON.stringify(report).includes("core-value"), "values never appear");
+});

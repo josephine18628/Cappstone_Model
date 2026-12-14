@@ -1,7 +1,7 @@
 // LaTeX editor page, Overleaf-style: project files on the left, the collaborative editor in the middle,
 // the compiled PDF on the right (pdf.js). Compiles a moment after typing stops, or on Ctrl/⌘ + S.
 // Errors from the log are listed under the PDF and marked in the editor; clicking one jumps to its line.
-import { mountTex } from "/app/editor/tex.js?v=7c0f53c0r8j";
+import { mountTex } from "/app/editor/tex.js?v=ced133fdgyw";
 
 const K = window.Kowari;
 const { el } = K;

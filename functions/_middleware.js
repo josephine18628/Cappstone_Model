@@ -4,6 +4,7 @@ import { json, getSessionUser } from "../lib/auth.js";
 import { isAdmin } from "../lib/admin.js";
 import { wellKnown } from "../lib/oauth-meta.js";
 import { gateFor, featuresFor, FEATURE_NAMES } from "../lib/features.js";
+import { resolveSecrets } from "../lib/secrets.js";
 
 // Feature gating: is the feature behind this path switched on for this person?
 async function blocked(env, user, path) {
@@ -30,6 +31,8 @@ const CANONICAL_HOST = "kowari.visiostudioworks.com";
 const PAGES_HOST = "kowari.pages.dev";
 
 export async function onRequest({ request, env, next, data, waitUntil }) {
+  // Secrets as plain text at their expected names (Secrets Store bindings, other capitalisations)
+  await resolveSecrets(env);
   const url = new URL(request.url);
   const path = url.pathname.length > 1 ? url.pathname.replace(/\/$/, "") : url.pathname;
 
