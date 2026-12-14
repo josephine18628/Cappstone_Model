@@ -100,6 +100,34 @@
     return svg;
   }
 
+  // Projects people already built on GitHub that are close to the idea: to learn from, build on or beat
+  var RELATION = { builds_on: "Builds on it", similar: "Similar", reuse: "Reuse a part" };
+  function builtBefore(idea) {
+    var work = (idea.prior_work || []).filter(function (w) { return w.url; });
+    if (!work.length) return null;
+    return el("section", { class: "idea-section" }, [
+      el("h4", { text: "Built before on GitHub" }),
+      el("p", { class: "muted small", text: "Projects close to this idea. Look at what they do, how far they got, and what your project adds." }),
+      el("ul", { class: "repo-list" }, work.map(function (w) {
+        var updated = w.pushedAt ? new Date(w.pushedAt).getFullYear() : null;
+        return el("li", { class: "repo-item" }, [
+          el("div", { class: "repo-head" }, [
+            el("a", { href: w.url, target: "_blank", rel: "noopener noreferrer", class: "repo-name", text: w.id }),
+            el("span", { class: "repo-rel rel-" + (w.relation || "similar"), text: RELATION[w.relation] || "Similar" }),
+          ]),
+          w.description ? el("p", { class: "small", text: w.description }) : null,
+          el("div", { class: "repo-meta muted small" }, [
+            el("span", { html: K.icon("star") + (w.stars || 0) }),
+            w.language ? el("span", { text: w.language }) : null,
+            updated ? el("span", { text: "Updated " + updated }) : null,
+            w.license ? el("span", { text: w.license }) : null,
+          ].filter(Boolean)),
+          w.how ? el("p", { class: "small repo-how", text: w.how }) : null,
+        ].filter(Boolean));
+      })),
+    ]);
+  }
+
   function trackBadge(track) {
     return el("span", { class: "track-badge t-" + track, text: TRACKS[track] ? TRACKS[track].label : track });
   }
@@ -738,6 +766,7 @@
         section("Why it fits you", idea.fit),
         el("section", { class: "idea-section" }, [el("h4", { text: "Evidence (" + (idea.evidence || []).length + " papers)" }), evidence]),
         datasets ? el("section", { class: "idea-section" }, [el("h4", { text: "Datasets" }), datasets]) : null,
+        builtBefore(idea),
         section("First steps", idea.steps),
         section("Deliverables", idea.deliverables),
         section("Skills", idea.skills),

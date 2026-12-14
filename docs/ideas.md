@@ -155,3 +155,25 @@ It also adds `projects.track`, `projects.idea`, `collections.project_id` (so tea
 - every fallback path
 - the commit step against the real schema
 - the seeded templates
+
+## Projects built before (GitHub)
+
+The research checks what people have already built, not just what's been published (`lib/github.js`):
+
+- The planner writes 3 GitHub queries (the words developers use in repository names, e.g. "Twi speech
+  recognition") alongside its paper and dataset queries. The repositories found join the evidence as R1, R2….
+- The gap agent has a `search_github` tool: for gaps about an app, tool, model or system it checks whether a
+  project already does it, and drops the gap or sharpens it to what that project lacks.
+- The idea writer sees the projects, must change an idea that an existing project already covers, and lists the
+  relevant ones in `prior_work` (`builds_on`, `similar` or `reuse`, with how) plus a `github_query`.
+- With the `GITHUB_TOKEN` secret set, each finished idea gets one more GitHub search with its `github_query`; close
+  projects the research didn't surface are added as "similar". Without the token this step is skipped (GitHub
+  allows 10 anonymous searches a minute, shared across Cloudflare's addresses).
+- The idea's details show them under **Built before on GitHub**.
+
+GitHub's search matches loosely ("twi" finds Twilio), so results are filtered: every query word must be a whole
+word (short words) or start a word (longer ones) in the repository's name, description or topics. Forks and
+archived repositories are left out; a query with no results is retried with its first three, then two, words.
+
+The token is a fine-grained personal access token with no permissions (it can only read public data), stored as
+a Pages secret: `npx wrangler pages secret put GITHUB_TOKEN --project-name kowari`. It gives 30 searches a minute.
