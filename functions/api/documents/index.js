@@ -1,6 +1,7 @@
 import { json, readJson } from "../../../lib/auth.js";
 import { visibleProject, cleanText } from "../../../lib/team.js";
-import { TEMPLATES, shape } from "../../../lib/documents.js";
+import { TEMPLATES, shape, isSheet } from "../../../lib/documents.js";
+import { featuresFor } from "../../../lib/features.js";
 import { SHEET_TEMPLATES } from "../../../lib/sheets/templates.js";
 
 const MAX_DOCUMENTS = 200;
@@ -26,6 +27,7 @@ export async function onRequestGet({ env, data }) {
 export async function onRequestPost({ request, env, data }) {
   const body = (await readJson(request)) || {};
   const template = TEMPLATES.includes(body.template) ? body.template : "blank";
+  if (isSheet(template) && !(await featuresFor(env, data.user)).sheets) return json({ error: "Spreadsheets aren't switched on for your account." }, 403);
   const DEFAULT_TITLES = { ashesi: "Applied Project Report", proposal: "Capstone Proposal", "latex-ashesi": "Applied Project Report", "latex-ieee": "IEEE Paper", "latex-article": "LaTeX Article", ...Object.fromEntries(Object.entries(SHEET_TEMPLATES).map(([id, t]) => [id, t.title])) };
   const title = cleanText(body.title, 200) || DEFAULT_TITLES[template] || "Untitled";
   let projectId = null;

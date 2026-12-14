@@ -1,5 +1,6 @@
 import { json } from "../../../lib/auth.js";
 import { parseDatasetId, resolveDataset } from "../../../lib/datasets/index.js";
+import { sheetFiles } from "./file.js";
 
 export async function onRequestGet({ request, env, data }) {
   const parsed = parseDatasetId(new URL(request.url).searchParams.get("id"));
@@ -13,5 +14,6 @@ export async function onRequestGet({ request, env, data }) {
   if (!dataset) return json({ error: "We couldn't find this dataset." }, 404);
 
   const saved = await env.DB.prepare("SELECT 1 FROM bookmarks WHERE user_id = ? AND paper_id = ?").bind(data.user.id, dataset.id).first();
-  return json({ dataset, saved: !!saved });
+  // CSV and Excel files that open in the spreadsheet editor
+  return json({ dataset, saved: !!saved, sheetFiles: sheetFiles(dataset) });
 }

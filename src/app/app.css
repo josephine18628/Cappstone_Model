@@ -2951,3 +2951,10 @@ html[data-theme="dark"] .sx-tip-error { color: #f4a8a8; }
   .sx-namebox { width: 70px; }
   .sx-stats .sx-stat:not(:first-child) { display: none; }
 }
+
+/* dataset files that open in the spreadsheet editor */
+.file-row-wrap { display: flex; align-items: center; gap: 6px; }
+.file-row-wrap .file-row { flex: 1; min-width: 0; }
+.sheet-open { flex: none; gap: 6px; }
+.sheet-open-icon { width: 14px; height: 14px; border-radius: 3px; background: #079455; position: relative; flex: none; }
+.sheet-open-icon::after { content: ""; position: absolute; inset: 3px; border: 1px solid #fff; border-radius: 1px; background: linear-gradient(#fff, #fff) 0 50%/100% 1px no-repeat, linear-gradient(#fff, #fff) 45% 0/1px 100% no-repeat; }

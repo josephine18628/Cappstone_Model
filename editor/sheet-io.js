@@ -219,7 +219,12 @@ export async function importFile(file) {
     const cells = {};
     let n = 0;
     rows.forEach((row, r) => row.forEach((v, c) => { if (v !== "" && n++ < MAX_IMPORT_CELLS) cells[key(r, c)] = v; }));
-    return { sheets: [{ name: cleanSheetName(name) || "Sheet1", cells, styles: {}, freeze: rows.length > 1 ? { rows: 1, cols: 0 } : null }], warnings: n > MAX_IMPORT_CELLS ? [`Only the first ${MAX_IMPORT_CELLS.toLocaleString()} cells were imported.`] : [] };
+    // CSV has no column widths: size each column to its longest value (first 2,000 rows), within limits
+    const cols = {};
+    const widest = [];
+    rows.slice(0, 2000).forEach((row) => row.forEach((v, c) => { widest[c] = Math.max(widest[c] || 0, String(v).length); }));
+    widest.forEach((len, c) => { const w = Math.min(320, Math.max(64, Math.round(len * 7.2 + 16))); if (Math.abs(w - 100) > 8) cols[c] = { w }; });
+    return { sheets: [{ name: cleanSheetName(name) || "Sheet1", cells, styles: {}, cols, freeze: rows.length > 1 ? { rows: 1, cols: 0 } : null }], warnings: n > MAX_IMPORT_CELLS ? [`Only the first ${MAX_IMPORT_CELLS.toLocaleString()} cells were imported.`] : [] };
   }
   if (!/\.xlsx$/i.test(file.name)) throw new Error("Choose an Excel workbook (.xlsx) or a CSV file. For an older .xls file, save it as .xlsx first.");
   const X = await excel();

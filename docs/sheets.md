@@ -2,7 +2,9 @@
 
 An Excel-style spreadsheet that lives with a project's documents. Everyone on the project edits it at the same time; each person's selection shows in their colour, and agents (MCP) can read and write it too.
 
-Open one from **Documents**: **Blank spreadsheet**, one of the templates (**Project budget**, **Survey results**, **Experiment log**, **Project plan**), or **Import Excel or CSV**. Spreadsheets open at `/sheet?id=…` and are gated by the **Spreadsheets** feature (Admin → Roles).
+Open one from **Documents**, or open a dataset's file directly: on a dataset page, CSV and Excel (.xlsx) files have an **Open** button (and World Bank indicators an **Open in spreadsheet** button) that creates a spreadsheet with every row of the file, plus a **Source** sheet with the dataset, publisher, licence, link and date, for citing it. Kowari fetches the file from the source's site (only files the dataset itself lists, up to 30 MB, 60 an hour per person). Older `.xls` workbooks don't open yet; download them from the source instead.
+
+From Documents: **Blank spreadsheet**, one of the templates (**Project budget**, **Survey results**, **Experiment log**, **Project plan**), or **Import Excel or CSV**. Spreadsheets open at `/sheet?id=…` and are gated by the **Spreadsheets** feature (Admin → Roles).
 
 ## What it does
 

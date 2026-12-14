@@ -378,3 +378,19 @@ test("the server's bundled engine (lib/sheets/server.js) is up to date with the 
   const b = server.evaluateWorkbook({ sheets: [{ id: "s0", name: "S", cells: { "0:0": "apple", "1:0": "Banana", "0:1": '=XMATCH("banana",A1:A2)', "1:1": "=D1", "0:3": "=1/0" } }] });
   assert.deepEqual([b.value("s0", 0, 1), b.value("s0", 1, 1)], [at("B1"), at("B2")]);
 });
+
+test("dataset files that open in the spreadsheet editor: CSV and .xlsx files the dataset lists, nothing else", async () => {
+  const { sheetFiles } = await import("../functions/api/datasets/file.js");
+  const files = sheetFiles({
+    title: "Revenue",
+    files: [
+      { name: "Revenue 2014 (CSV)", url: "https://data.gov.gh/files/revenue.csv" },
+      { name: "Yields (EXCEL)", url: "https://data.gov.gh/files/yields.xlsx" },
+      { name: "Old workbook (EXCEL)", url: "https://data.gov.gh/files/old.xls" },
+      { name: "Report (PDF)", url: "https://data.gov.gh/files/report.pdf" },
+      { name: "data.csv", url: "javascript:alert(1)" },
+    ],
+    links: { csv: "https://api.worldbank.org/x.csv", excel: "" },
+  });
+  assert.deepEqual(files.map((f) => f.url), ["https://data.gov.gh/files/revenue.csv", "https://data.gov.gh/files/yields.xlsx", "https://api.worldbank.org/x.csv"]);
+});

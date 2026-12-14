@@ -1,6 +1,6 @@
 // Spreadsheet page: the title, who's here, import and download, and the version history around the editor
 // (editor/sheet.js). Saved versions can be previewed and restored; restoring is one undoable edit.
-import { mountSheet } from "/app/editor/sheet.js?v=3f79e881frn";
+import { mountSheet } from "/app/editor/sheet.js?v=a8a9894uzhc";
 
 const K = window.Kowari;
 const { el } = K;
@@ -105,6 +105,42 @@ async function importAsk(file, { replace = null } = {}) {
   document.body.append(overlay);
   overlay.querySelector(".btn-primary").focus();
 }
+// A dataset's file ("Open in spreadsheet" on a dataset page): fetched through Kowari, imported in full, with a
+// Source sheet saying where it came from (for citing it)
+async function datasetImport() {
+  const k = "kowari-sheet-dataset-" + docId;
+  let pending = null;
+  try { pending = JSON.parse(sessionStorage.getItem(k) || "null"); sessionStorage.removeItem(k); } catch (e) {}
+  if (!pending) return false;
+  status.textContent = "Fetching the dataset file…";
+  try {
+    const res = await fetch(`/api/datasets/file?id=${encodeURIComponent(pending.dataset)}&url=${encodeURIComponent(pending.url)}`, { credentials: "same-origin" });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "The file couldn't be fetched.");
+    const name = decodeURIComponent(res.headers.get("X-File-Name") || "data.csv");
+    const file = new File([await res.blob()], name);
+    status.textContent = "Reading the file…";
+    const result = await sheet.importFile(file);
+    const today = new Date();
+    const source = {
+      name: "Source",
+      cells: {
+        "0:0": "Source of this data", "2:0": "Dataset", "2:1": pending.title || "", "3:0": "File", "3:1": pending.name || name,
+        "4:0": "From", "4:1": pending.source || "", "5:0": "Publisher", "5:1": pending.publisher || "", "6:0": "Licence", "6:1": pending.license || "",
+        "7:0": "Link", "7:1": pending.page ? `=HYPERLINK("${String(pending.page).replace(/"/g, "%22")}")` : "", "8:0": "Opened", "8:1": `${String(today.getDate()).padStart(2, "0")}/${String(today.getMonth() + 1).padStart(2, "0")}/${today.getFullYear()}`,
+      },
+      styles: { "0:0": { b: true, fs: 14 }, ...Object.fromEntries([2, 3, 4, 5, 6, 7, 8].map((r) => [`${r}:0`, { b: true }])) },
+      cols: { 0: { w: 110 }, 1: { w: 520 } },
+    };
+    sheet.replaceAll([...result.sheets, source]);
+    const rows = result.sheets.reduce((n, s) => n + new Set(Object.keys(s.cells || {}).map((x) => x.split(":")[0])).size, 0);
+    K.toast(`Opened ${name}: ${rows.toLocaleString()} rows${result.sheets.length > 1 ? ` on ${result.sheets.length} sheets` : ""}. The Source sheet says where it came from.` + (result.warnings.length ? " " + result.warnings.join(" ") : ""));
+  } catch (err) {
+    K.toast(err.message || "The file couldn't be opened.");
+  }
+  status.textContent = STATUS.synced;
+  return true;
+}
+
 // A file chosen on the Documents page ("Import Excel or CSV") arrives here to be imported once
 function pendingImport() {
   const k = "kowari-sheet-import-" + docId;
@@ -194,7 +230,7 @@ async function preview(version) {
   try { sheets = await loadVersion(version.id); } catch (err) { body.replaceChildren(el("p", { class: "muted", text: err.message })); return; }
   const tabs = el("div", { class: "sheet-version-tabs" });
   const table = el("div", { class: "sheet-version-table" });
-  const { evaluateWorkbook, display, readInput } = await import("/app/editor/sheet.js?v=3f79e881frn").then((m) => m.versionTools());
+  const { evaluateWorkbook, display, readInput } = await import("/app/editor/sheet.js?v=a8a9894uzhc").then((m) => m.versionTools());
   const calc = evaluateWorkbook({ sheets });
   const show = (s) => {
     tabs.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.id === s.id));
@@ -254,7 +290,7 @@ async function init() {
     onStatus: (s) => { status.textContent = STATUS[s] || s; },
     onPeers: renderPeers,
     onTitle: touched,
-    onReady: () => pendingImport(),
+    onReady: async () => { if (!(await datasetImport())) pendingImport(); },
   });
   // The open spreadsheet, for the browser console (checks and support)
   window.KowariSheet = sheet;

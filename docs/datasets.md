@@ -40,3 +40,8 @@ query when the topic touches the economy, health, education, energy, agriculture
 idea writer marked `[yearly figures by country]`, so it can ground a problem in real numbers. On the idea, an
 indicator dataset shows the student's country's latest figure, its 10-year change and a trend line; a Ghana Open
 Data dataset shows its first look.
+
+
+## Opening files in the spreadsheet editor
+
+CSV and Excel (.xlsx) files listed on a dataset page open in Kowari's spreadsheet editor with every row, and a Source sheet for citing them. `GET /api/datasets/file?id=…&url=…` fetches the file, but only if it's one of that dataset's own files (`sheetFiles()` in `functions/api/datasets/file.js`), up to 30 MB and 60 files an hour per person. See [sheets.md](sheets.md).

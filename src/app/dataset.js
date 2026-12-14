@@ -178,11 +178,37 @@
     ]);
   }
 
-  function filesSection(d) {
+  // Open a CSV or Excel file in a new spreadsheet: the spreadsheet page fetches it through Kowari and imports
+  // every row (the details travel in sessionStorage, not the address bar)
+  async function openInSheet(d, file, button) {
+    if (button) button.disabled = true;
+    try {
+      var title = String(file.name || d.title || "Dataset").replace(/\s*\((csv|tsv|xlsx|excel)\)\s*$/i, "").replace(/\.(csv|tsv|xlsx)$/i, "").slice(0, 200);
+      var res = await K.api("/api/documents", { method: "POST", body: { template: "sheet", title: title } });
+      sessionStorage.setItem("kowari-sheet-dataset-" + res.document.id, JSON.stringify({
+        dataset: d.id, url: file.url, name: file.name, title: d.title, source: d.sourceLabel, publisher: d.publisher || "", license: d.license || "", page: d.url || "",
+      }));
+      location.href = "/sheet?id=" + encodeURIComponent(res.document.id);
+    } catch (err) {
+      K.toast(err.message || "The spreadsheet couldn't be created.");
+      if (button) button.disabled = false;
+    }
+  }
+  function sheetButton(d, file, label) {
+    var b = el("button", { type: "button", class: "btn btn-ghost btn-sm sheet-open", title: "Open every row in Kowari's spreadsheet editor", html: '<span class="sheet-open-icon" aria-hidden="true"></span>' + (label || "Open in spreadsheet") });
+    b.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); openInSheet(d, file, b); });
+    return b;
+  }
+
+  function filesSection(d, opens) {
     if (!d.files || !d.files.length) return null;
     var rows = d.files.map(function (f) {
-      return el("a", { class: "file-row", href: f.url, target: "_blank", rel: "noopener noreferrer" }, [
-        el("span", { html: icon("doc") }), el("span", { class: "file-name", text: f.name }), el("span", { class: "muted", text: K.papers.formatBytes(f.size) }), el("span", { html: icon("download") }),
+      var open = K.can("sheets") && opens.filter(function (x) { return x.url === f.url; })[0];
+      return el("div", { class: "file-row-wrap" }, [
+        el("a", { class: "file-row", href: f.url, target: "_blank", rel: "noopener noreferrer" }, [
+          el("span", { html: icon("doc") }), el("span", { class: "file-name", text: f.name }), el("span", { class: "muted", text: K.papers.formatBytes(f.size) }), el("span", { html: icon("download") }),
+        ]),
+        open ? sheetButton(d, open, "Open") : null,
       ]);
     });
     var hint = d.source === "kaggle" ? el("p", { class: "hint", text: "Kaggle downloads need a free Kaggle account; files open on Kaggle." }) : null;
@@ -203,6 +229,7 @@
       el("a", { class: "btn btn-accent btn-sm", href: d.url, target: "_blank", rel: "noopener noreferrer", html: icon("link") + "Open on " + d.sourceLabel }),
       d.sourcePage ? el("a", { class: "btn btn-ghost btn-sm", href: d.sourcePage, target: "_blank", rel: "noopener noreferrer", html: icon("link") + "Agency page" }) : null,
       d.links && d.links.csv ? el("a", { class: "btn btn-ghost btn-sm", href: d.links.csv, target: "_blank", rel: "noopener noreferrer", html: icon("download") + "CSV" }) : null,
+      K.can("sheets") && d.links && (data.sheetFiles || []).some(function (f) { return f.url === d.links.csv || f.url === d.links.excel; }) ? sheetButton(d, (data.sheetFiles || []).filter(function (f) { return f.url === d.links.csv; })[0] || (data.sheetFiles || [])[0]) : null,
       d.links && d.links.excel ? el("a", { class: "btn btn-ghost btn-sm", href: d.links.excel, target: "_blank", rel: "noopener noreferrer", html: icon("download") + "Excel" }) : null,
       saveBtn,
       K.papers.collectButton(d),
@@ -220,7 +247,7 @@
       section("Description", [d.description ? el("p", { class: "abstract-text pre", text: d.description }) : el("p", { class: "muted", text: "The source gives no description." })]),
       d.methodology ? section("Methodology", [el("p", { class: "abstract-text pre", text: d.methodology })]) : null,
       d.limitation ? section("Limitations", [el("p", { class: "abstract-text pre", text: d.limitation })]) : null,
-      filesSection(d),
+      filesSection(d, data.sheetFiles || []),
     ].filter(Boolean));
 
     var cite = citation(d);
