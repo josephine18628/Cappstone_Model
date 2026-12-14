@@ -15,13 +15,15 @@
   var STATUS_LABEL = {};
   STATUS.forEach(function (s) { STATUS_LABEL[s.id] = s.label; });
   var PRIORITY = { none: "No priority", low: "Low", medium: "Medium", high: "High", urgent: "Urgent" };
-  var TABS = [["overview", "Overview"], ["board", "Board"], ["list", "List"], ["timeline", "Timeline"], ["calendar", "Calendar"], ["workspace", "Docs & research"]];
+  var TABS = [["overview", "Overview", "grid"], ["board", "Board", "kanban"], ["list", "List", "rows"], ["timeline", "Timeline", "gantt"], ["calendar", "Calendar", "cal"], ["messages", "Messages", "chat"], ["workspace", "Docs & research", "doc"]];
 
   var state = {
     tab: TABS.some(function (t) { return t[0] === location.hash.slice(1); }) ? location.hash.slice(1) : "overview",
     work: null, // documents, papers, diagrams, files, idea (from /overview)
     data: null, // tasks, milestones, people, labels
     filters: { q: "", assignee: "", priority: "", label: "", mine: false },
+    boardSort: "manual",
+    unread: 0,
   };
 
   // ---------- small helpers ----------
@@ -178,15 +180,19 @@
   // Tabs, and the filters that apply to the task views
   function toolbar() {
     var tabs = el("div", { class: "range pw-tabs", role: "tablist", "aria-label": "Project views" }, TABS.map(function (t) {
-      var b = el("button", { type: "button", role: "tab", "aria-selected": String(state.tab === t[0]), class: state.tab === t[0] ? "on" : "", text: t[1] });
+      var b = el("button", { type: "button", role: "tab", "aria-selected": String(state.tab === t[0]), class: state.tab === t[0] ? "on" : "" }, [
+        el("span", { html: K.icon(t[2]) }), el("span", { text: t[1] }),
+        t[0] === "messages" && state.unread && state.tab !== "messages" ? el("span", { class: "tab-badge" + (state.mentions ? " mention" : ""), text: state.mentions ? "@" + state.mentions : String(state.unread), title: state.unread + " unread" + (state.mentions ? ", " + state.mentions + " mentioning you" : "") }) : null,
+      ]);
       b.addEventListener("click", function () { setTab(t[0]); });
       return b;
     }));
     var taskView = ["board", "list", "timeline", "calendar"].indexOf(state.tab) > -1;
+    if (state.tab !== "messages" && window.KowariMessages) window.KowariMessages.leave();
     var f = state.filters;
     var bar = el("div", { class: "pw-toolbar" }, [tabs]);
     if (!taskView) return bar;
-    var search = el("input", { type: "search", placeholder: "Filter tasks", value: f.q, "aria-label": "Filter tasks" });
+    var search = el("input", { type: "search", placeholder: "Filter tasks", value: f.q, "aria-label": "Filter tasks", "data-filter": "1" });
     var timer;
     search.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(function () { f.q = search.value; drawView(); }, 150); });
     var sel = function (label, key, options) {
@@ -202,7 +208,16 @@
     var mine = el("button", { type: "button", class: "track-chip" + (f.mine ? " on" : ""), "aria-pressed": String(f.mine), text: "My tasks" });
     mine.addEventListener("click", function () { f.mine = !f.mine; mine.classList.toggle("on", f.mine); mine.setAttribute("aria-pressed", String(f.mine)); drawView(); });
     bar.append(el("div", { class: "pw-filters" }, [
-      el("label", { class: "input pw-search" }, [el("span", { html: K.icon("search") }), search]),
+      el("label", { class: "input pw-search" }, [el("span", { html: K.icon("search") }), search, el("kbd", { class: "kbd-hint", text: "/", title: "Press / to filter" })]),
+      state.tab === "board" ? (function () {
+        var s2 = el("select", { class: "pw-filter pw-sort", "aria-label": "Sort cards" }, [["manual", "Manual order"], ["due", "Due date"], ["priority", "Priority"], ["updated", "Recently updated"]].map(function (o) {
+          var opt = el("option", { value: o[0], text: o[1] });
+          if (state.boardSort === o[0]) opt.selected = true;
+          return opt;
+        }));
+        s2.addEventListener("change", function () { state.boardSort = s2.value; drawView(); });
+        return el("label", { class: "pw-sort-wrap", title: "Sort cards" }, [el("span", { html: K.icon("sort") }), s2]);
+      })() : null,
       sel("Anyone", "assignee", state.data.people.map(function (p) { return [p.email, p.name]; }).concat([["none", "Unassigned"]])),
       sel("Any priority", "priority", ["urgent", "high", "medium", "low"].map(function (p) { return [p, PRIORITY[p]]; })),
       state.data.labels.length ? sel("Any label", "label", state.data.labels.map(function (l) { return [l, l]; })) : null,
@@ -233,6 +248,7 @@
     var tasks = visibleTasks();
     if (state.tab === "overview") return drawOverview();
     if (state.tab === "workspace") return viewEl.replaceChildren(workspace());
+    if (state.tab === "messages") return viewEl.replaceChildren(window.KowariMessages.view(ctx));
     viewEl.replaceChildren(V[state.tab](tasks, ctx));
   }
 
@@ -381,11 +397,6 @@
       s.addEventListener("change", function () { onChange(s.value); });
       return s;
     };
-    var date = function (label, value, key) {
-      var i = el("input", { type: "date", class: "drawer-select", value: value || "", "aria-label": label });
-      i.addEventListener("change", function () { var p = {}; p[key] = i.value || null; save(p); });
-      return i;
-    };
     var labelsWrap = el("div", { class: "drawer-labels" }, t.labels.map(function (l) {
       var chip = labelChip(l);
       var x = el("button", { type: "button", class: "chip-x", "aria-label": "Remove label " + l, html: K.icon("x") });
@@ -405,8 +416,8 @@
       row("Assignee", el("div", { class: "drawer-assignee" }, [avatar(t.assigneeEmail, "xs"), select("Assignee", t.assigneeEmail, [["", "Unassigned"]].concat(state.data.people.map(function (p) { return [p.email, p.name]; })), function (v) { save({ assigneeEmail: v || null }); })])),
       row("Priority", select("Priority", t.priority, Object.keys(PRIORITY).map(function (k) { return [k, PRIORITY[k]]; }), function (v) { save({ priority: v }); })),
       row("Milestone", select("Milestone", t.milestoneId, [["", "None"]].concat(state.data.milestones.map(function (m) { return [m.id, m.title]; })), function (v) { save({ milestoneId: v || null }); })),
-      row("Start", date("Start date", t.startDate, "startDate")),
-      row("Due", date("Due date", t.dueDate, "dueDate")),
+      row("Dates", dateRangeButton(t)),
+      row("Due", dueButton(t, "drawer-select")),
       row("Labels", labelsWrap),
     ]);
 
@@ -482,6 +493,37 @@
     requestAnimationFrame(function () { fit(title); fit(desc); });
   }
 
+  // Date pickers (Loopo reschedule and date-range popovers)
+  function dueButton(t, cls) {
+    var due = relDue(t.dueDate, t.status);
+    var b = el("button", { type: "button", class: (cls || "") + " date-btn" + (due ? " " + due.cls : ""), "aria-label": "Due date: " + (t.dueDate ? short(t.dueDate) : "none") + ". Change" }, [el("span", { html: K.icon("cal") }), el("span", { text: t.dueDate ? parseDay(t.dueDate).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }) + (due && due.cls === "overdue" ? " · late" : "") : "Set a due date" })]);
+    b.addEventListener("click", function (e) {
+      e.stopPropagation();
+      window.KowariDatePick.single(b, { value: t.dueDate, title: "Due date", note: t.title, applyLabel: t.dueDate ? "Reschedule" : "Set due date", onPick: function (d) {
+        var patch = { dueDate: d };
+        if (d && t.startDate && t.startDate > d) patch.startDate = d;
+        updateTask(t.id, patch);
+      } });
+    });
+    return b;
+  }
+  function dateRangeButton(t) {
+    var label = t.startDate && t.dueDate ? short(t.startDate) + " → " + short(t.dueDate) + " · " + (daysBetween(t.startDate, t.dueDate) + 1) + " days" : t.startDate ? "From " + short(t.startDate) : t.dueDate ? "Until " + short(t.dueDate) : "Schedule…";
+    var b = el("button", { type: "button", class: "drawer-select date-btn", "aria-label": "Start and due dates: " + label + ". Change" }, [el("span", { html: K.icon("gantt") }), el("span", { text: label })]);
+    b.addEventListener("click", function () {
+      window.KowariDatePick.range(b, { start: t.startDate, end: t.dueDate, title: "Task dates", onApply: function (start, end) { updateTask(t.id, { startDate: start, dueDate: end }); } });
+    });
+    return b;
+  }
+
+  // "/" focuses the task filter, as in Loopo's tools bar
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) return;
+    var f = document.querySelector("[data-filter]");
+    if (f) { e.preventDefault(); f.focus(); }
+  });
+
   // ---------- overview ----------
   async function drawOverview() {
     if (!state.insights) {
@@ -549,7 +591,8 @@
     state: state, STATUS: STATUS, STATUS_LABEL: STATUS_LABEL, PRIORITY: PRIORITY,
     iso: iso, today: today, parseDay: parseDay, addDays: addDays, daysBetween: daysBetween, short: short, ago: ago, relDue: relDue,
     person: person, avatar: avatar, labelChip: labelChip, labelColor: labelColor, priorityIcon: priorityIcon, statusDot: statusDot,
-    updateTask: updateTask, createTask: createTask, deleteTask: deleteTask, openTask: openTask, quickCreate: quickCreate, setTab: setTab, redraw: redraw,
+    updateTask: updateTask, createTask: createTask, deleteTask: deleteTask, openTask: openTask, quickCreate: quickCreate, setTab: setTab, redraw: redraw, dueButton: dueButton,
+    setUnread: function (n, mentions) { if (n !== state.unread || mentions !== state.mentions) { state.unread = n; state.mentions = mentions; var t = document.querySelector(".pw-tabs"); if (t) t.replaceWith(toolbar().querySelector(".pw-tabs")); } },
     findTask: findTask, projectId: function () { return id; },
   };
 
@@ -569,6 +612,7 @@
     document.title = r[1].project.title + " | Kowari";
     redraw();
     if (params.get("task")) openTask(params.get("task"));
+    if (window.KowariMessages) window.KowariMessages.watch(ctx);
   }).catch(function (err) {
     page.replaceChildren(el("div", { class: "empty" }, [el("b", { text: "Couldn't open this project" }), err.message]));
   });

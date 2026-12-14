@@ -72,6 +72,21 @@
     });
   }).catch(function () {});
 
+  // Unread @mentions in project conversations
+  K.api("/api/messages/mentions").then(function (res) {
+    if (!res.mentions.length) return;
+    var card = document.querySelector("[data-mentions]");
+    var box = card.querySelector("[data-mentions-list]");
+    res.mentions.slice(0, 6).forEach(function (m) {
+      box.append(K.el("a", { class: "upcoming-row", href: "/project?id=" + encodeURIComponent(m.projectId) + "#messages" }, [
+        K.el("b", { text: m.from + " in " + m.projectTitle }),
+        K.el("span", { class: "ms-due soon", text: new Date(m.at).toLocaleDateString(undefined, { day: "numeric", month: "short" }) }),
+        K.el("span", { class: "muted", text: m.text }),
+      ]));
+    });
+    card.hidden = false;
+  }).catch(function () {});
+
   // Open tasks assigned to me, soonest first; shown once there are any
   K.api("/api/tasks/mine").then(function (res) {
     if (!res.tasks.length) return;

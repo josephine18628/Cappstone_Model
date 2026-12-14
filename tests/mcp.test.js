@@ -137,3 +137,12 @@ test("agents plan and move tasks, and their changes are attributed", async () =>
   assert.equal(progress.totals.open, 1);
   assert.equal(DB.raw.prepare("SELECT actor FROM project_activity WHERE kind = 'commented'").get().actor, "Ama Mensah (via Claude)");
 });
+
+test("agents read and post project messages, labelled as sent via the agent", async () => {
+  const { call } = setup();
+  const p = ok(await call("create_project", { title: "Chat" }));
+  ok(await call("post_project_message", { project_id: p.id, body: "Weekly summary: 3 tasks done 🎉" }));
+  const read = ok(await call("read_project_messages", { project_id: p.id }));
+  assert.equal(read.messages[0].from, "Ama Mensah (via Claude)");
+  assert.equal(read.messages[0].text, "Weekly summary: 3 tasks done 🎉");
+});

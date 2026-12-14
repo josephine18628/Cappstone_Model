@@ -103,6 +103,9 @@ test("projectInsights: funnel, burn-up, throughput, workload, overdue and deadli
   assert.deepEqual(r.upcoming.map((u) => [u.title || u.id, u.days]), [["c", -5], ["d", 3], ["Ethics", 5]]);
   assert.deepEqual(r.milestones[0], { id: "m1", title: "Ethics", status: "todo", startDate: undefined, dueDate: "2027-01-20", tasks: 2, done: 1 });
   assert.equal(r.heatmap.days.reduce((a, b) => a + b, 0), 2);
+  assert.deepEqual(r.delivery, { onTime: 0, late: 0, noDue: 1 });
+  const late = projectInsights({ tasks: [t({ id: "x", status: "done", dueDate: "2027-01-10", completedAt: Date.parse("2027-01-12T09:00:00Z") }), t({ id: "y", status: "done", dueDate: "2027-01-10", completedAt: Date.parse("2027-01-10T20:00:00Z") })], now });
+  assert.deepEqual(late.delivery, { onTime: 1, late: 1, noDue: 0 });
 });
 
 test("the insights endpoint", async () => {

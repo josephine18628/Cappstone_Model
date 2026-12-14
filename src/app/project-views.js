@@ -31,16 +31,22 @@
         kpi("Due this week", t.dueThisWeek, "In the next 7 days"),
         kpi("Done this week", t.doneThisWeek, nextMs ? "Next milestone: " + nextMs.title : "Keep going"),
       ]),
-      el("div", { class: "pm-grid pm-grid-2-1" }, [chartCard("Progress over time", "Tasks planned vs. done, per day", burnup(ins.burnup)), chartCard("Task funnel", "How far tasks get", funnel(ins.funnel))]),
+      el("div", { class: "pm-grid pm-grid-2-1" }, [chartCard("Progress over time", "Tasks planned vs. done, per day", burnup(ins.burnup)), chartCard("Task funnel", "How far tasks get, " + (t.tasks ? Math.round((ins.funnel[3].count / t.tasks) * 100) + "% done" : "no tasks yet"), funnel(ins.funnel))]),
       el("div", { class: "pm-grid pm-grid-3" }, [
+        chartCard("Work by status", plural(t.tasks, "task") + " · " + Math.round(ins.progress * 100) + "% done", byStatus(ins.counts, ctx)),
         chartCard("Completed per week", "Last 12 weeks", capsules(ins.weekly)),
-        chartCard("Workload", "Open tasks per person", workload(ins.workload, ctx)),
         chartCard("Coming up", "Next three weeks", upcoming(ins.upcoming, ctx)),
       ]),
       el("div", { class: "pm-grid pm-grid-3" }, [
-        chartCard("Activity", "Updates per day, last 12 weeks", heatmap(ins.heatmap)),
+        el("div", { class: "pm-stack" }, [
+          chartCard("Finished on time", "Done tasks that had a due date", outcome(ins.delivery)),
+          chartCard("Workload", "Open tasks per person", workload(ins.workload, ctx)),
+        ]),
         chartCard("Milestones", ins.milestones.length ? ins.milestones.filter(function (m) { return m.status === "done"; }).length + " of " + ins.milestones.length + " done" : "None yet", milestones(ins.milestones, ctx)),
-        chartCard("Recent activity", "", recent(ins.recent, ctx)),
+        el("div", { class: "pm-stack" }, [
+          chartCard("Activity", "Updates per day, last 12 weeks", heatmap(ins.heatmap)),
+          chartCard("Recent activity", "", recent(ins.recent, ctx)),
+        ]),
       ]),
     ]);
     if (!t.tasks) {
@@ -110,17 +116,79 @@
     ]);
   }
 
-  // Funnel: centred bars that narrow at each stage (Loopo's funnel card)
+  // Funnel, as Loopo's email funnel card: each stage a rounded trapezoid whose top edge is the stage's
+  // share and whose bottom meets the next stage, centred, lighter as it narrows, the count inside
+  var FUNNEL_FILL = [["#5596e3", "#2a78d6"], ["#7aaceb", "#5596e3"], ["#a3c6f2", "#86b5ee"], ["#c7dcf7", "#b3d0f4"]];
   function funnel(stages) {
+    var W = 200, H = 54, R = 7;
     var top = stages[0].count || 1;
+    var width = function (c) { return c ? Math.max(0.2, c / top) * (W - 2 * R) : 0; };
     return el("div", { class: "funnel" }, stages.map(function (s, i) {
       var prev = i ? stages[i - 1].count : null;
-      var share = s.count / top;
+      var wt = width(s.count);
+      var next = stages[i + 1];
+      // The last stage tapers a little so the stack still reads as a funnel
+      var wb = next ? Math.min(wt, Math.max(width(next.count), wt * 0.55)) : wt * 0.86;
+      var cx = W / 2;
+      var g = "fg" + i + Math.random().toString(36).slice(2, 7);
+      var art = svg("svg", { viewBox: "0 0 " + W + " " + H, class: "funnel-svg", role: "img", "aria-label": s.stage + ": " + s.count });
+      if (s.count) {
+        var pts = [[cx - wt / 2, R], [cx + wt / 2, R], [cx + wb / 2, H - R], [cx - wb / 2, H - R]].map(function (p) { return p[0] + "," + p[1]; }).join(" ");
+        art.append(
+          svg("defs", {}, [svg("linearGradient", { id: g, x1: "0", y1: "0", x2: "0", y2: "1" }, [svg("stop", { offset: "0", "stop-color": FUNNEL_FILL[i][0] }), svg("stop", { offset: "1", "stop-color": FUNNEL_FILL[i][1] })])]),
+          // Rounded corners: the same shape stroked with a round join, in the same paint
+          svg("polygon", { points: pts, fill: "url(#" + g + ")", stroke: "url(#" + g + ")", "stroke-width": 2 * R, "stroke-linejoin": "round" }),
+          text(cx, H / 2 + 5, String(s.count), { class: "funnel-value" + (i >= 2 ? " dark" : ""), "text-anchor": "middle" })
+        );
+      } else art.append(svg("rect", { x: cx - 30, y: 4, width: 60, height: H - 8, rx: R, class: "funnel-empty" }), text(cx, H / 2 + 5, "0", { class: "funnel-value dark", "text-anchor": "middle" }));
       return el("div", { class: "funnel-row" }, [
-        el("div", { class: "funnel-label" }, [el("b", { text: s.stage }), el("span", { class: "muted small", text: i === 0 ? "All tasks" : (prev ? Math.round((s.count / prev) * 100) : 0) + "% of " + stages[i - 1].stage.toLowerCase() })]),
-        el("div", { class: "funnel-track" }, [el("span", { class: "funnel-bar f" + i, style: "width:" + Math.max(share * 100, s.count ? 14 : 0) + "%" }, [el("b", { text: String(s.count) })]), !s.count ? el("span", { class: "funnel-zero", text: "0" }) : null]),
+        el("div", { class: "funnel-label" }, [
+          el("b", { text: s.stage }),
+          i === 0 ? el("span", { class: "muted small", text: "All tasks" }) : el("span", { class: "small" }, [el("b", { text: (prev ? Math.round((s.count / prev) * 100) : 0) + "%" }), el("span", { class: "muted", text: " of " + stages[i - 1].stage.toLowerCase() })]),
+        ]),
+        art,
       ]);
     }));
+  }
+
+  // Work by status, as Loopo's revenue-by-channel card: one segmented bar, then a row per status
+  var STATUS_FILL = { todo: ["#9b9ba3", "#b9b9c0"], doing: ["#2a78d6", "#6aa3e8"], review: ["#c98500", "#e6b24a"], done: ["#18b170", "#5fcf9f"] };
+  function byStatus(counts, ctx) {
+    var total = ctx.STATUS.reduce(function (n, s) { return n + (counts[s.id] || 0); }, 0);
+    if (!total) return el("p", { class: "muted small", text: "No tasks yet." });
+    var pct = function (n) { return Math.round((n / total) * 100); };
+    return el("div", { class: "by-status" }, [
+      el("div", { class: "seg-bar", role: "img", "aria-label": ctx.STATUS.map(function (s) { return s.label + " " + (counts[s.id] || 0); }).join(", ") }, ctx.STATUS.filter(function (s) { return counts[s.id]; }).map(function (s) {
+        return el("span", { class: "seg", title: s.label + ": " + counts[s.id], style: "flex:" + counts[s.id] + ";background:linear-gradient(90deg," + STATUS_FILL[s.id][0] + " 0%," + STATUS_FILL[s.id][0] + " 70%," + STATUS_FILL[s.id][1] + " 100%)" });
+      })),
+      el("ul", { class: "seg-rows" }, ctx.STATUS.map(function (s) {
+        var n = counts[s.id] || 0;
+        return el("li", {}, [
+          el("span", { class: "seg-key", style: "background:" + STATUS_FILL[s.id][0] }),
+          el("span", { class: "seg-name" }, [el("b", { text: s.label }), el("span", { class: "muted small", text: pct(n) + "% of tasks" })]),
+          el("span", { class: "seg-value", text: String(n) }),
+        ]);
+      })),
+    ]);
+  }
+
+  // Finished on time, as Loopo's outcome: a line of numbers over a split bar (hatched remainder)
+  function outcome(d) {
+    var total = d.onTime + d.late;
+    if (!total) return el("p", { class: "muted small", text: d.noDue ? "Finished tasks didn't have due dates." : "Nothing finished yet." });
+    var share = d.onTime / total;
+    return el("div", { class: "outcome" }, [
+      el("p", { class: "outcome-line" }, [
+        el("span", { class: "muted", text: "On time " }), el("b", { text: String(d.onTime) }), el("span", { class: "muted", text: "  ·  " + Math.round(share * 100) + "%" }),
+        el("span", { class: "spacer" }),
+        el("span", { class: "muted", text: "Late " }), el("b", { text: String(d.late) }),
+      ]),
+      el("div", { class: "outcome-bar", role: "img", "aria-label": d.onTime + " on time, " + d.late + " late" }, [
+        d.onTime ? el("span", { class: "ob-on", style: "flex:" + d.onTime }) : null,
+        d.late ? el("span", { class: "ob-off", style: "flex:" + d.late }) : null,
+      ]),
+      d.noDue ? el("p", { class: "muted small", text: d.noDue + " more finished without a due date" }) : null,
+    ]);
   }
 
   // Capsule bars in pale tracks; the latest week saturated, the rest tinted
@@ -251,7 +319,14 @@
     var dragging = null;
     var root = el("div", { class: "board" });
     ctx.STATUS.forEach(function (s) {
-      var list = tasks.filter(function (t) { return t.status === s.id; }).sort(function (a, b) { return a.position - b.position; });
+      var PRI = ["urgent", "high", "medium", "low", "none"];
+      var order = {
+        manual: function (a, b) { return a.position - b.position; },
+        due: function (a, b) { return (a.dueDate || "9999").localeCompare(b.dueDate || "9999") || a.position - b.position; },
+        priority: function (a, b) { return PRI.indexOf(a.priority) - PRI.indexOf(b.priority) || a.position - b.position; },
+        updated: function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); },
+      }[ctx.state.boardSort] || function (a, b) { return a.position - b.position; };
+      var list = tasks.filter(function (t) { return t.status === s.id; }).sort(order);
       var cards = el("div", { class: "board-cards", "data-status": s.id }, list.map(function (t) { return taskCard(t, ctx); }));
       var add = el("button", { type: "button", class: "board-add", html: K.icon("plus") + "Add task" });
       add.addEventListener("click", function () {
@@ -325,6 +400,8 @@
       var t = ctx.findTask(taskId);
       dragging = null;
       marker.remove();
+      // Sorted by due date or priority, a drop only changes the column
+      if (ctx.state.boardSort !== "manual") { if (t && t.status !== status) ctx.updateTask(taskId, { status: status }); return; }
       if (t && (t.status !== status || t.position !== position)) ctx.updateTask(taskId, { status: status, position: position });
     });
     return root;
@@ -375,7 +452,7 @@
           el("td", { class: "td-check" }, [box]),
           el("td", { class: "td-title" }, [complete, title, t.labels.length ? el("span", { class: "task-labels" }, t.labels.slice(0, 2).map(ctx.labelChip)) : null]),
           el("td", {}, [t.assigneeEmail ? el("span", { class: "who-inline" }, [ctx.avatar(t.assigneeEmail, "xs"), el("span", { text: (ctx.person(t.assigneeEmail) || {}).name || t.assigneeEmail })]) : el("span", { class: "muted", text: "–" })]),
-          el("td", {}, [due ? el("span", { class: "due-chip " + due.cls }, [due.text]) : el("span", { class: "muted", text: "–" })]),
+          el("td", {}, [ctx.dueButton(t, "due-cell")]),
           el("td", {}, [ctx.priorityIcon(t.priority) || el("span", { class: "muted", text: "–" }), t.priority !== "none" ? el("span", { class: "small", text: " " + ctx.PRIORITY[t.priority] }) : null]),
           el("td", { class: "muted", text: ms ? ms.title : "–" }),
         ]);

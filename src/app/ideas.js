@@ -328,9 +328,11 @@
   var MIC_ICON = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg>';
   var MAX_SECONDS = 180;
 
-  // Record, show a live level meter, then transcribe (Whisper on Workers AI) and send as a message
+  // Record, show a live level meter, then transcribe (Whisper on Workers AI) into the message box,
+  // where the student can check and edit it before sending
   async function recordVoice(form) {
     if (state.busy) return;
+    var draft = (form.querySelector("textarea") || {}).value || "";
     var stream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
@@ -352,7 +354,7 @@
     var levels = new Uint8Array(analyser.frequencyBinCount);
     var bars = Array.from({ length: 24 }, function () { return el("i"); });
     var timer = el("span", { class: "rec-time", text: "0:00" });
-    var stopBtn = el("button", { type: "button", class: "btn btn-primary send-btn", "aria-label": "Stop and send", title: "Stop and send", html: K.icon("check") });
+    var stopBtn = el("button", { type: "button", class: "btn btn-primary send-btn", "aria-label": "Stop and turn into text", title: "Stop and turn into text", html: K.icon("check") });
     var cancelBtn = el("button", { type: "button", class: "icon-btn", "aria-label": "Cancel recording", title: "Cancel", html: K.icon("x") });
     var bar = el("div", { class: "composer recording", role: "status", "aria-live": "polite" }, [
       el("span", { class: "rec-dot", "aria-hidden": "true" }), el("span", { class: "rec-label", text: "Listening…" }), el("span", { class: "rec-meter", "aria-hidden": "true" }, bars), timer, cancelBtn, stopBtn,
@@ -389,7 +391,12 @@
 
     recorder.onstop = async function () {
       cleanup();
-      if (cancelled || !chunks.length) { renderChat(); return; }
+      if (cancelled || !chunks.length) {
+        renderChat();
+        var keep = document.querySelector(".composer textarea");
+        if (keep && draft) keep.value = draft;
+        return;
+      }
       bar.replaceChildren(el("span", { class: "typing-dots" }, [el("i"), el("i"), el("i")]), el("span", { class: "rec-label", text: "Turning your voice into text…" }));
       try {
         var blob = new Blob(chunks, { type: (recorder.mimeType || type || "audio/webm").split(";")[0] });
@@ -397,10 +404,22 @@
         var body = await res.json().catch(function () { return {}; });
         if (!res.ok) throw new Error(body.error || "Couldn't understand the recording.");
         renderChat();
-        send(body.text);
+        var box = document.querySelector(".composer textarea");
+        if (box) {
+          box.value = (draft.trim() ? draft.trim() + " " : "") + body.text;
+          box.style.height = "auto";
+          box.style.height = Math.min(box.scrollHeight, 180) + "px";
+          box.focus();
+          box.setSelectionRange(box.value.length, box.value.length);
+          box.classList.add("from-voice");
+          setTimeout(function () { box.classList.remove("from-voice"); }, 1600);
+          K.toast("Check what I heard, edit if needed, then press Send");
+        }
       } catch (err) {
         K.toast(err.message);
         renderChat();
+        var back = document.querySelector(".composer textarea");
+        if (back && draft) back.value = draft;
       }
     };
     recorder.start(1000);

@@ -40,7 +40,7 @@ All ten ideas are in that track, and each writer gets track-specific guidance an
 
 ## Voice
 
-Students can speak instead of typing. The mic button in the composer records with `MediaRecorder` (WebM/Opus, or MP4 on Safari), shows a live level meter and timer (up to 3 minutes; Escape cancels), then posts the audio to `POST /api/voice/transcribe`. That runs **Whisper large-v3 turbo** (`@cf/openai/whisper-large-v3-turbo`, $0.0005 per audio minute) with voice-activity filtering, and the text is sent as the student's message.
+Students can speak instead of typing. The mic button in the composer records with `MediaRecorder` (WebM/Opus, or MP4 on Safari), shows a live level meter and timer (up to 3 minutes; Escape cancels), then posts the audio to `POST /api/voice/transcribe`. That runs **Whisper large-v3 turbo** (`@cf/openai/whisper-large-v3-turbo`, $0.0005 per audio minute) with voice-activity filtering, and the text goes into the message box (after anything already typed) so the student can check and edit it before pressing Send. Nothing is sent automatically.
 
 Whisper mishears local names, so each request carries a hint built from the student's profile: a natural sentence naming their school, country, programme, interests, and that country's places and languages (`speechHint()`). A sentence works; a keyword list doesn't. In testing, "Twi" came back as "Chui" with a keyword list and correctly with the sentence. Limits: 8 MB per recording and 120 recordings an hour per person.
 

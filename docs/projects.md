@@ -11,9 +11,17 @@ Each project page (`/project?id=`) is a full workspace for the team. The owner a
 | **List** | Tasks grouped by status (collapsible) and sortable by task, assignee, due date, priority or milestone. Tick a task off from its row or add one inline. Select tasks for **bulk actions**: mark done, move, assign or delete. |
 | **Timeline** | A Gantt chart grouped by milestone. Milestones are phases with a diamond on their due date, and tasks are bars coloured by status. **Drag a bar** to move it, or drag its edges to change the start or due date. Click a row with no dates to schedule it. Zoom by day, week or month. Today is marked, and keyboard users move bars with the arrow keys. |
 | **Calendar** | A month grid with tasks and milestones on their due dates. **Drag a task to another day** to reschedule it, keeping its length; click a day to add a task due then. Undated tasks are listed below and can be dragged onto a day. |
+| **Messages** | The team's conversation. Type `@` to mention someone on the project, `#` to link a task (it shows as a chip that opens the task), and `:` for emoji (`:tada` → 🎉). Messages support replies, emoji reactions (quick reactions plus a searchable picker), editing (↑ edits your last message), deleting (by the author or the project owner) and links. Emoji-only messages show large. Mentions of you are highlighted. New messages arrive within a few seconds while the tab is open. Elsewhere, the tab shows an unread count, or a red **@n** when someone mentioned you, and the dashboard lists unread mentions. Agents can read and post (labelled "via Claude"). |
 | **Docs & research** | The project's idea, documents, papers and datasets, diagrams and files. |
 
-Filters (search, assignee, priority, label, My tasks) apply to every task view. Each view has its own address (`#board`, `#list` …), and `&task=<id>` opens a task directly.
+Filters (search, assignee, priority, label, My tasks) apply to every task view. Press `/` to jump to the filter, as in Loopo's tools bar. The board can also be sorted by due date, priority or recent updates; while sorted, dropping a card only changes its column.
+
+Several pieces follow specific Loopo components:
+- the **task funnel** follows the email funnel card: stacked rounded trapezoids, each narrowing into the next, with the conversion from the previous stage
+- **Work by status** follows the revenue-by-channel card: a segmented bar and a row per status
+- **Finished on time** follows the outcome component: on-time vs late as a split bar with a hatched remainder
+- dates use the **reschedule popover** (due date: quick picks and a month calendar) and the **date-range popover** (start → due: presets and two months)
+- **⌘K / Ctrl+K** opens the command palette anywhere in Kowari: actions, pages, projects, your tasks, documents and diagrams Each view has its own address (`#board`, `#list` …), and `&task=<id>` opens a task directly.
 
 ## The task panel
 
@@ -26,6 +34,8 @@ Clicking a task opens a side drawer, like Loopo's. It has:
 Changes show at once and save in the background, and are rolled back with a message if the server refuses. The dashboard has a **My tasks** card with your open tasks across all projects.
 
 ## Data and API
+
+Migration `0017_messages.sql` adds `project_messages` (bodies keep `@[Name](email)` and `#[Title](taskId)` tokens; tokens for anyone or anything not on the project are turned back into plain text), `message_reactions` and `project_reads` (for unread counts). Endpoints: `GET/POST /api/projects/:id/messages` (`?since=` for live updates, `?before=` for older, `?count=1` for unread), `POST /api/projects/:id/messages/read`, `PATCH/DELETE /api/messages/:id`, `POST /api/messages/:id/reactions` and `GET /api/messages/mentions`.
 
 Migration `0016_tasks.sql` adds:
 - `tasks`: status, priority, assignee, start and due dates, milestone, labels, checklist and position (a float, so reordering touches one row)

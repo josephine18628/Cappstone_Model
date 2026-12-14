@@ -34,6 +34,7 @@ Settings → Agents shows these instructions, creates personal access tokens (sh
 | Library | `list_library`, `save_paper`, `create_collection` |
 | Projects | `list_projects`, `get_project`, `create_project`, `update_project`, `list_milestones`, `create_milestone`, `update_milestone` |
 | Tasks | `list_tasks`, `my_tasks`, `create_task`, `update_task`, `comment_on_task`, `get_task`, `project_progress` |
+| Messages | `read_project_messages`, `post_project_message` (posted as the person, labelled "via Claude") |
 | Diagrams | `list_diagrams`, `get_diagram`, `create_diagram`, `update_diagram` (render errors are returned so the agent can fix the source) |
 | Files, team | `list_files`, `list_team` |
 

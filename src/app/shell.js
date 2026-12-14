@@ -34,6 +34,14 @@
     zoomout: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M8 11h6"/>',
     database: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
     download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+    kanban: '<rect x="3.5" y="4" width="5" height="14" rx="1.5"/><rect x="10" y="4" width="5" height="9" rx="1.5"/><rect x="16.5" y="4" width="4" height="11" rx="1.5"/>',
+    rows: '<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
+    gantt: '<path d="M4 6h8M7 12h10M10 18h10"/>',
+    sort: '<path d="M4 7h10M4 12h7M4 17h4M17 6v12M14 15l3 3 3-3"/>',
+    smile: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/>',
+    at: '<circle cx="12" cy="12" r="3.5"/><path d="M15.5 12v1.5a2.5 2.5 0 0 0 5 0V12a8.5 8.5 0 1 0-3.3 6.7"/>',
+    hash: '<path d="M9 4L7 20M17 4l-2 16M4.5 9h15M3.5 15h15"/>',
+    reply: '<path d="M9 8L4 12.5 9 17M4.5 12.5H14a6 6 0 0 1 6 6"/>',
     chat: '<path d="M4 5h16v11H9l-5 4z"/>',
     dot: '<circle cx="12" cy="12" r="3"/>',
     grip: '<circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/>',
@@ -101,6 +109,7 @@
       '<button class="btn btn-ghost btn-sm menu-btn" type="button" aria-label="Open menu" aria-controls="sidebar">' + icon("menu") + "</button>" +
       '<div class="crumbs">' + icon("grid") + "Workspace" + icon("chev", "i-sm") + "<b></b></div>" +
       '<span class="spacer"></span>' +
+      '<button class="cmdk-btn" type="button" aria-label="Open the command palette" title="Search everything">' + icon("search") + '<span>Jump to…</span><kbd>' + (navigator.platform.indexOf("Mac") > -1 ? "⌘K" : "Ctrl K") + '</kbd></button>' +
       '<form class="search" action="/research" role="search">' + icon("search") + '<input type="search" name="q" placeholder="Search papers" aria-label="Search papers"></form>' +
       '<div class="user-menu"><button class="avatar" type="button" aria-haspopup="true" aria-expanded="false" data-user="initials">··</button>' +
       '<div class="dropdown" role="menu"><div class="who"><b data-user="name">&nbsp;</b><span data-user="email">&nbsp;</span></div>' +
@@ -304,6 +313,23 @@
 
   // Untitled UI solid file icons (from /app/file-icons.js, loaded by pages that list files)
   function fileIcon(kind, size) { return window.KowariFileIcon ? window.KowariFileIcon(kind, size) : icon("doc"); }
+  // Command palette: loaded the first time it's opened (same version tag as this script)
+  var paletteLoading = null;
+  function openPalette() {
+    if (window.KowariPalette) return window.KowariPalette.open();
+    if (paletteLoading) return;
+    var me = document.querySelector('script[src*="/app/shell.js"]');
+    var version = me ? (me.getAttribute("src").split("?")[1] || "") : "";
+    paletteLoading = document.createElement("script");
+    paletteLoading.src = "/app/palette.js" + (version ? "?" + version : "");
+    paletteLoading.onload = function () { window.KowariPalette.open(); };
+    document.head.appendChild(paletteLoading);
+  }
+  document.addEventListener("keydown", function (e) {
+    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k") { e.preventDefault(); openPalette(); }
+  });
+  document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest(".cmdk-btn")) openPalette(); });
+
   window.Kowari = { api: api, toast: toast, el: el, icon: icon, fileIcon: fileIcon, user: userPromise, avatarUrl: avatarUrl, avatarEl: avatarEl };
   mount();
 })();
