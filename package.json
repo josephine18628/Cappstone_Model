@@ -10,8 +10,11 @@
     "sass": "^1.54.8"
   },
   "dependencies": {
+    "@formulajs/formulajs": "4.6.1",
     "bootstrap": "^5.3.3",
-    "jquery": "^3.6.3"
+    "fast-formula-parser": "1.0.19",
+    "jquery": "^3.6.3",
+    "ssf": "0.11.2"
   },
   "scripts": {
     "stamp": "node scripts/stamp-assets.mjs",

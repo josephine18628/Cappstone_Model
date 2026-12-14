@@ -2,6 +2,7 @@
 // Y.Doc per document, behind the internal HTTP paths the Pages app uses.
 import * as Y from "../../collab/node_modules/yjs/dist/yjs.mjs";
 import { readContent, readFiles, applyEdit, headings, wordCount } from "../../collab/content.js";
+import { readSheets, cellCount, isWorkbook } from "../../collab/sheets.js";
 
 export function fakeRooms() {
   const docs = new Map();
@@ -21,6 +22,8 @@ export function fakeRooms() {
         const user = { id: request.headers.get("x-kowari-user-id"), name: decodeURIComponent(request.headers.get("x-kowari-user-name") || "") };
         if (path === "/content") {
           const meta = ydoc.getMap("meta");
+          const sheets = readSheets(ydoc);
+          if (sheets) return reply({ initialized: Boolean(meta.get("initialized")), meta: meta.toJSON(), sheets, cells: cellCount(ydoc) });
           return reply({ initialized: Boolean(meta.get("initialized")), meta: meta.toJSON(), content: readContent(ydoc), files: readFiles(ydoc), headings: headings(ydoc), words: wordCount(ydoc) });
         }
         if (path === "/apply") {
@@ -36,7 +39,8 @@ export function fakeRooms() {
           });
           edits.push({ id, user, body });
           const failed = results.find((r) => r.error);
-          return reply({ ok: !failed, results, headings: headings(ydoc), words: wordCount(ydoc), ...(failed ? { error: failed.error } : {}) }, failed ? 422 : 200);
+          const extra = isWorkbook(ydoc) ? { cells: cellCount(ydoc) } : { headings: headings(ydoc), words: wordCount(ydoc) };
+          return reply({ ok: !failed, results, ...extra, ...(failed ? { error: failed.error } : {}) }, failed ? 422 : 200);
         }
         if (path === "/save-version") return reply({ ok: true, id: 1 });
         if (path === "/history") return reply({ sessions: [], versions: [] });
@@ -44,5 +48,5 @@ export function fakeRooms() {
       },
     }),
   };
-  return { DOCS, docs, edits, content: (id) => readContent(doc(id)) };
+  return { DOCS, docs, edits, content: (id) => readContent(doc(id)), doc };
 }

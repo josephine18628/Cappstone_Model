@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" data-system="loopo">
+<head>
+  <meta charset="utf-8">
+  <script>try{var t=localStorage.getItem("kowari-theme");if(t==="dark"||(!t||t==="system")&&matchMedia("(prefers-color-scheme: dark)").matches)document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Spreadsheet | Kowari</title>
+  <link rel="shortcut icon" type="image/svg+xml" href="/assets/images/logos/favicon.svg">
+  <link rel="stylesheet" href="/app/loopo.css?v=3f79e881frn">
+  <link rel="stylesheet" href="/app/app.css?v=3f79e881frn">
+</head>
+<body>
+  <div class="app loading" data-page="documents" data-title="Spreadsheet" data-sidebar="collapsed">
+    <div class="main">
+      <main class="canvas sheet-page">
+        <header class="tex-bar sheet-bar">
+          <a class="icon-btn" href="/documents" aria-label="Back to documents" title="Documents"><svg class="i"><use href="#i-left"/></svg></a>
+          <span class="sheet-logo" aria-hidden="true"></span>
+          <div class="tex-titles">
+            <input class="tex-title" aria-label="Spreadsheet title" maxlength="200" value="">
+            <span class="tex-status muted small" aria-live="polite">Connecting…</span>
+          </div>
+          <div class="tex-peers" aria-label="People here"></div>
+          <span class="spacer"></span>
+          <label class="btn btn-ghost btn-sm" data-import title="Import an Excel or CSV file"><svg class="i"><use href="#i-upload"/></svg><span class="hide-sm">Import</span><input type="file" accept=".xlsx,.csv,.tsv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" hidden></label>
+          <button class="btn btn-ghost btn-sm" type="button" data-download><svg class="i"><use href="#i-download"/></svg><span class="hide-sm">Download</span></button>
+          <button class="btn btn-ghost btn-sm" type="button" data-history aria-pressed="false"><svg class="i"><use href="#i-undo"/></svg><span class="hide-sm">History</span></button>
+          <button class="btn btn-ghost btn-sm" type="button" data-reviews hidden><svg class="i"><use href="#i-review"/></svg><span class="hide-sm">Reviews</span></button>
+        </header>
+        <div class="sheet-wrap">
+          <div class="sheet-editor"><div class="sheet-loading muted">Loading spreadsheet…</div></div>
+          <aside class="sheet-history" hidden aria-label="History"></aside>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="/app/shell.js?v=3f79e881frn"></script>
+  <script src="/app/file-icons.js?v=3f79e881frn"></script>
+  <script src="/app/review-panel.js?v=3f79e881frn"></script>
+  <script type="module" src="/app/sheet-page.js?v=3f79e881frn"></script>
+</body>
+</html>

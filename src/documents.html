@@ -6,8 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Documents | Kowari</title>
   <link rel="shortcut icon" type="image/svg+xml" href="/assets/images/logos/favicon.svg">
-  <link rel="stylesheet" href="/app/loopo.css?v=ac93483slj2">
-  <link rel="stylesheet" href="/app/app.css?v=ac93483slj2">
+  <link rel="stylesheet" href="/app/loopo.css?v=3f79e881frn">
+  <link rel="stylesheet" href="/app/app.css?v=3f79e881frn">
 </head>
 <body>
   <div class="app loading" data-page="documents" data-title="Documents">
@@ -44,6 +44,31 @@
             <span class="new-doc-art tex plain" aria-hidden="true"><b>T<sub>E</sub>X</b><i>article</i></span>
             <b>LaTeX article</b><span class="muted">A blank LaTeX project</span>
           </button>
+          <button class="new-doc" type="button" data-template="sheet">
+            <span class="new-doc-art sheet" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            <b>Blank spreadsheet</b><span class="muted">Formulas, charts, live with your team</span>
+          </button>
+          <button class="new-doc" type="button" data-template="sheet-budget">
+            <span class="new-doc-art sheet-tpl" aria-hidden="true"><b>GH₵</b><i>budget</i></span>
+            <b>Project budget</b><span class="muted">Items, totals by category and a chart</span>
+          </button>
+          <button class="new-doc" type="button" data-template="sheet-survey">
+            <span class="new-doc-art sheet-tpl survey" aria-hidden="true"><b>%</b><i>survey</i></span>
+            <b>Survey results</b><span class="muted">Responses, counts, shares and a chart</span>
+          </button>
+          <button class="new-doc" type="button" data-template="sheet-data">
+            <span class="new-doc-art sheet-tpl data" aria-hidden="true"><b>x̄ σ</b><i>experiment</i></span>
+            <b>Experiment log</b><span class="muted">Runs, error, mean and standard deviation</span>
+          </button>
+          <button class="new-doc" type="button" data-template="sheet-plan">
+            <span class="new-doc-art sheet-tpl plan" aria-hidden="true"><b>▤</b><i>plan</i></span>
+            <b>Project plan</b><span class="muted">Tasks, owners, dates and status</span>
+          </button>
+          <label class="new-doc" data-sheet-import>
+            <span class="new-doc-art sheet-tpl import" aria-hidden="true"><b>.xlsx</b><i>import</i></span>
+            <b>Import Excel or CSV</b><span class="muted">Opens as a spreadsheet you can share</span>
+            <input type="file" accept=".xlsx,.csv,.tsv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" hidden>
+          </label>
           <label class="new-doc" data-upload>
             <span class="new-doc-art upload" data-file-icons></span>
             <b>Upload a file</b><span class="muted">PDF or Word (.docx), up to 25 MB</span>
@@ -56,8 +81,8 @@
       </main>
     </div>
   </div>
-  <script src="/app/file-icons.js?v=ac93483slj2"></script>
-  <script src="/app/shell.js?v=ac93483slj2"></script>
-  <script src="/app/documents.js?v=ac93483slj2"></script>
+  <script src="/app/file-icons.js?v=3f79e881frn"></script>
+  <script src="/app/shell.js?v=3f79e881frn"></script>
+  <script src="/app/documents.js?v=3f79e881frn"></script>
 </body>
 </html>

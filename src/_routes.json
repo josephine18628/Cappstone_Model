@@ -59,6 +59,8 @@
     "/.well-known/*",
     "/tex",
     "/tex.html",
+    "/sheet",
+    "/sheet.html",
     "/avatars/*",
     "/agents",
     "/agents.html"

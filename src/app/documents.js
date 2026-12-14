@@ -16,16 +16,41 @@
     return new Date(ms).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
   }
 
+  function editorPath(template) {
+    template = String(template || "");
+    return template.indexOf("latex-") === 0 ? "/tex" : template === "sheet" || template.indexOf("sheet-") === 0 ? "/sheet" : "/doc";
+  }
+
   async function create(template, button) {
     button.disabled = true;
     try {
       var res = await K.api("/api/documents", { method: "POST", body: { template: template, projectId: projectSelect.value || null } });
-      location.href = (template.indexOf("latex-") === 0 ? "/tex?id=" : "/doc?id=") + encodeURIComponent(res.document.id);
+      location.href = editorPath(template) + "?id=" + encodeURIComponent(res.document.id);
     } catch (err) {
       K.toast(err.message);
       button.disabled = false;
     }
   }
+
+  // Import an Excel/CSV file: a new spreadsheet document, which imports the file the moment it opens
+  var sheetImport = document.querySelector("[data-sheet-import] input");
+  if (sheetImport) sheetImport.addEventListener("change", async function () {
+    var file = sheetImport.files[0];
+    sheetImport.value = "";
+    if (!file) return;
+    if (!/\.(xlsx|csv|tsv)$/i.test(file.name)) return K.toast("Choose an Excel (.xlsx) or CSV file.");
+    if (file.size > 3 * 1024 * 1024) return K.toast("That file is over 3 MB: create a blank spreadsheet and use Import inside it.");
+    try {
+      var buf = new Uint8Array(await file.arrayBuffer());
+      var bin = "";
+      for (var i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+      var res = await K.api("/api/documents", { method: "POST", body: { template: "sheet", title: file.name.replace(/\.[^.]+$/, ""), projectId: projectSelect.value || null } });
+      sessionStorage.setItem("kowari-sheet-import-" + res.document.id, JSON.stringify({ name: file.name, data: btoa(bin) }));
+      location.href = "/sheet?id=" + encodeURIComponent(res.document.id);
+    } catch (err) {
+      K.toast(err.message || "That file couldn't be imported.");
+    }
+  });
 
   document.querySelectorAll(".new-doc").forEach(function (b) {
     b.addEventListener("click", function () { create(b.getAttribute("data-template"), b); });
@@ -40,10 +65,11 @@
     }
     list.append(el("h2", { class: "section-title", text: "Recent" }));
     data.documents.forEach(function (d) {
-      var TPL = { ashesi: "Ashesi template", proposal: "Proposal template", "latex-ashesi": "LaTeX · Ashesi", "latex-ieee": "LaTeX · IEEE", "latex-article": "LaTeX" };
+      var TPL = { ashesi: "Ashesi template", proposal: "Proposal template", "latex-ashesi": "LaTeX · Ashesi", "latex-ieee": "LaTeX · IEEE", "latex-article": "LaTeX", sheet: "Spreadsheet", "sheet-budget": "Spreadsheet · Budget", "sheet-survey": "Spreadsheet · Survey", "sheet-data": "Spreadsheet · Experiment log", "sheet-plan": "Spreadsheet · Plan" };
       var meta = [TPL[d.template] || null, d.projectTitle ? "In " + d.projectTitle : "Private", d.role === "owner" ? null : "Owned by " + d.ownerName, "Edited " + when(d.updatedAt) + (d.lastEditedBy ? " by " + d.lastEditedBy : "")].filter(Boolean).join(" · ");
-      list.append(el("a", { class: "doc-row", href: (String(d.template).indexOf("latex-") === 0 ? "/tex?id=" : "/doc?id=") + encodeURIComponent(d.id) }, [
-        el("span", { class: "doc-icon", html: K.fileIcon("document") }),
+      var isSheet = editorPath(d.template) === "/sheet";
+      list.append(el("a", { class: "doc-row", href: editorPath(d.template) + "?id=" + encodeURIComponent(d.id) }, [
+        el("span", { class: "doc-icon", html: K.fileIcon(isSheet ? "xlsx" : "document") }),
         el("span", { class: "doc-text" }, [el("b", { text: d.title || "Untitled" }), el("span", { class: "muted", text: meta })]),
         el("span", { html: K.icon("chev") }),
       ]));

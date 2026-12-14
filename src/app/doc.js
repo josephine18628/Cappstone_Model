@@ -1,7 +1,7 @@
 // Document editor page, laid out like the Extend Word editor: a Word-style toolbar, page thumbnails,
 // zoom, night page, read-only, comments and Word import/export, on top of Kowari's live shared editor
 // (co-editing, automatic numbering and contents, history).
-import { mountEditor, readState, renderPrintHtml, colorFor, computeOutline, exportDocx, icon } from "/app/editor/main.js?v=ac93483slj2";
+import { mountEditor, readState, renderPrintHtml, colorFor, computeOutline, exportDocx, icon } from "/app/editor/main.js?v=3f79e881frn";
 
 const K = window.Kowari;
 const { el } = K;
@@ -615,6 +615,7 @@ async function init() {
   doc = data.document;
   // LaTeX projects open in the LaTeX editor
   if (String(doc.template).startsWith("latex-")) return location.replace(`/tex?id=${encodeURIComponent(docId)}`);
+  if (doc.template === "sheet" || String(doc.template).startsWith("sheet-")) return location.replace(`/sheet?id=${encodeURIComponent(docId)}`);
   titleInput.value = doc.title;
   document.title = `${doc.title} | Kowari`;
   $("[data-export]").href = `/doc-print?id=${encodeURIComponent(docId)}`;

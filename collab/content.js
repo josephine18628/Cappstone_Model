@@ -4,6 +4,7 @@
 // Used when an agent (MCP) reads or writes a document: edits go through the live room, so anyone
 // with the document open sees them immediately and they're recorded in the history like any edit.
 import * as Y from "yjs";
+import { applySheetEdit } from "./sheets.js";
 
 // Marks that may overlap (comments) are stored as "name--hash"; the name is what matters here
 const markName = (key) => key.replace(/--.*$/, "");
@@ -99,6 +100,8 @@ function sectionEnd(doc, heading) {
 
 // Apply one edit. Returns { ok } or { error, headings } (so the caller can say what's there).
 export function applyEdit(doc, edit) {
+  const sheetResult = applySheetEdit(doc, edit);
+  if (sheetResult) return sheetResult;
   const fileResult = applyFileEdit(doc, edit);
   if (fileResult) return fileResult;
   const fragment = doc.getXmlFragment("default");

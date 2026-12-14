@@ -6,7 +6,9 @@
 // request here through a Durable Object binding with the user's identity in trusted headers.
 import { YServer } from "y-partyserver";
 import * as Y from "yjs";
+import { removeAwarenessStates } from "y-protocols/awareness";
 import { readContent, readFiles, applyEdit, headings, wordCount as countWords } from "./content.js";
+import { readSheets, cellCount, isWorkbook } from "./sheets.js";
 
 const SESSION_GAP_MS = 5 * 60 * 1000; // edits closer together than this belong to one session
 const MAX_VERSIONS = 100;
@@ -24,7 +26,9 @@ function userFromHeaders(headers) {
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
+// For a spreadsheet, the "words" figure in its history is its number of filled cells
 function wordCount(doc) {
+  if (isWorkbook(doc)) return cellCount(doc);
   const text = doc.getXmlFragment("default").toString();
   return (text.replace(/<[^>]+>/g, " ").match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || []).length;
 }
@@ -144,7 +148,22 @@ export class DocumentRoom extends YServer {
       return;
     }
     conn.setState({ user });
+    this.forgetGhosts(conn);
     super.onConnect(conn, ctx);
+  }
+
+  // Cursors and selections ("awareness") of people whose connection ended without a clean close (a phone losing
+  // signal, a laptop lid closed) would otherwise stay forever: the room has no timeout of its own. Before a new
+  // person gets the list, drop every entry no open connection owns.
+  forgetGhosts(joining) {
+    const awareness = this.document.awareness;
+    const owned = new Set();
+    for (const c of this.getConnections()) {
+      if (c === joining) continue;
+      for (const id of (c.state && c.state.__ypsAwarenessIds) || []) owned.add(id);
+    }
+    const ghosts = [...awareness.getStates().keys()].filter((id) => id !== awareness.clientID && !owned.has(id));
+    if (ghosts.length) removeAwarenessStates(awareness, ghosts, null); // origin null: broadcast to everyone
   }
 
   isReadOnly(conn) {
@@ -197,6 +216,8 @@ export class DocumentRoom extends YServer {
     // Content as ProseMirror JSON, for agents reading the document
     if (request.method === "GET" && path === "/content") {
       const meta = this.document.getMap("meta");
+      const sheets = readSheets(this.document);
+      if (sheets) return json({ initialized: Boolean(meta.get("initialized")), meta: meta.toJSON(), sheets, cells: cellCount(this.document) });
       return json({ initialized: Boolean(meta.get("initialized")), meta: meta.toJSON(), content: readContent(this.document), files: readFiles(this.document), headings: headings(this.document), words: countWords(this.document) });
     }
 
@@ -207,7 +228,7 @@ export class DocumentRoom extends YServer {
       const body = await request.json().catch(() => ({}));
       const edits = Array.isArray(body.edits) ? body.edits.slice(0, 20) : [];
       // Anything that removes text first keeps a version to go back to
-      if (edits.some((e) => e.op === "replace" || e.op === "section_replace" || e.op === "replace_text" || e.op === "set_file" || e.op === "delete_file")) {
+      if (edits.some((e) => ["replace", "section_replace", "replace_text", "set_file", "delete_file", "sheet_cells", "sheet_clear", "sheet_delete", "sheet_rows", "sheet_format"].includes(e.op))) {
         this.sql(`INSERT INTO meta (key, value) VALUES ('dirty', '1') ON CONFLICT(key) DO UPDATE SET value = '1'`);
         this.saveVersion(`Before ${user.name} edited`);
       }
@@ -223,7 +244,8 @@ export class DocumentRoom extends YServer {
         }
       }, origin);
       const failed = results.find((r) => r.error);
-      return json({ ok: !failed, results, headings: headings(this.document), words: countWords(this.document), ...(failed ? { error: failed.error } : {}) }, failed ? 422 : 200);
+      const extra = isWorkbook(this.document) ? { cells: cellCount(this.document) } : { headings: headings(this.document), words: countWords(this.document) };
+      return json({ ok: !failed, results, ...extra, ...(failed ? { error: failed.error } : {}) }, failed ? 422 : 200);
     }
 
     return json({ error: "Not found" }, 404);
