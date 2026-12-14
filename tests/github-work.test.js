@@ -133,3 +133,23 @@ test("agents get the GitHub tools, under the GitHub feature switch, with read-on
   assert.notEqual(toolList().find((t) => t.name === "merge_pull_request").annotations.readOnlyHint, true);
   assert.ok(!toolList({ github: false }).some((t) => t.name === "repo_ci_runs"), "switched off with the feature");
 });
+
+test("changing a workflow file without the Workflows permission says exactly that", async () => {
+  const { gh } = await import("../lib/github-app.js");
+  routes[`PATCH ${R}/git/refs/heads/main`] = () => [404, { message: "refusing to allow a GitHub App to create or update workflow `.github/workflows/ci.yml` without `workflows` permission" }];
+  await assert.rejects(gh("t", "PATCH", `${R}/git/refs/heads/main`, { sha: "x" }), /“Workflows” permission/);
+  routes[`PATCH ${R}/git/refs/heads/main`] = () => [403, { message: "Resource not accessible by integration" }];
+  await assert.rejects(gh("t", "PATCH", `${R}/git/refs/heads/main`, { sha: "x" }), /isn't allowed to do this/);
+});
+
+test("a moment of GitHub trouble (503) is retried for reads, never for changes", async () => {
+  const { gh } = await import("../lib/github-app.js");
+  let n = 0;
+  routes[`GET ${R}/issues/2`] = () => (++n < 3 ? [503, { message: "No server is currently available to service your request." }] : [200, { number: 2 }]);
+  assert.deepEqual(await gh("t", "GET", `${R}/issues/2`), { number: 2 });
+  assert.equal(n, 3);
+  let m = 0;
+  routes[`POST ${R}/issues`] = () => { m++; return [503, { message: "No server is currently available to service your request." }]; };
+  await assert.rejects(gh("t", "POST", `${R}/issues`, { title: "x" }), /GitHub is having trouble right now/);
+  assert.equal(m, 1, "a change is sent once");
+});
