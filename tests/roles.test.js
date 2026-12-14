@@ -54,6 +54,7 @@ test("features: role presets, global switches, personal exceptions, admins", asy
   assert.equal((await featuresFor(env, admin)).latex, true, "admins keep everything");
   assert.equal(gateFor("/api/projects/p1/notes"), "notes");
   assert.equal(gateFor("/settings"), null);
+  assert.equal(gateFor("/agents"), "agents");
 });
 
 test("the middleware enforces gates on APIs and pages", async () => {

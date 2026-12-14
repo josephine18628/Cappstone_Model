@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en" data-system="loopo">
+<head>
+  <meta charset="utf-8">
+  <script>try{var t=localStorage.getItem("kowari-theme");if(t==="dark"||(!t||t==="system")&&matchMedia("(prefers-color-scheme: dark)").matches)document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agents | Kowari</title>
+  <link rel="shortcut icon" type="image/svg+xml" href="/assets/images/logos/favicon.svg">
+  <link rel="stylesheet" href="/app/loopo.css?v=b0fd89djyg6">
+  <link rel="stylesheet" href="/app/app.css?v=b0fd89djyg6">
+</head>
+<body>
+  <div class="app loading" data-page="agents" data-title="Agents">
+    <div class="main">
+      <main class="canvas agents-page">
+        <div class="page-head">
+          <div>
+            <h1>Agents</h1>
+            <p>Connect Claude, ChatGPT and other AI assistants to Kowari. They work as you: writing in your documents, finding papers, and keeping projects and tasks up to date. They can't use the Idea Coach.</p>
+          </div>
+        </div>
+        <div data-agents><p class="muted loading-line">Loading…</p></div>
+      </main>
+    </div>
+  </div>
+  <script src="/app/shell.js?v=b0fd89djyg6"></script>
+  <script src="/app/agent-logos.js?v=b0fd89djyg6"></script>
+  <script src="/app/agents.js?v=b0fd89djyg6"></script>
+</body>
+</html>

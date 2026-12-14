@@ -7,7 +7,8 @@ import { yCollab, yUndoManagerKeymap } from "y-codemirror.next";
 import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection, dropCursor, rectangularSelection, crosshairCursor, highlightSpecialChars } from "@codemirror/view";
 import { EditorState, Compartment } from "@codemirror/state";
 import { defaultKeymap, indentWithTab } from "@codemirror/commands";
-import { StreamLanguage, syntaxHighlighting, defaultHighlightStyle, bracketMatching, foldGutter, indentOnInput, foldKeymap } from "@codemirror/language";
+import { StreamLanguage, syntaxHighlighting, HighlightStyle, bracketMatching, foldGutter, indentOnInput, foldKeymap } from "@codemirror/language";
+import { tags as t } from "@lezer/highlight";
 import { stex } from "@codemirror/legacy-modes/mode/stex";
 import { search, searchKeymap, highlightSelectionMatches } from "@codemirror/search";
 import { autocompletion, completionKeymap, closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
@@ -15,6 +16,19 @@ import { linter, lintGutter, setDiagnostics } from "@codemirror/lint";
 import { TEX_TEMPLATES } from "./tex-templates.js";
 
 const COLORS = ["#4928fd", "#e5484d", "#18b170", "#d99a06", "#2a6fb8", "#ba81ee", "#f4889a", "#0f7d4f"];
+// Syntax colours come from CSS variables (app.css), so they follow the light and dark themes
+const texHighlight = HighlightStyle.define([
+  { tag: t.tagName, color: "var(--tex-cmd)" },
+  { tag: t.keyword, color: "var(--tex-kw)" },
+  { tag: [t.atom, t.bool], color: "var(--tex-atom)" },
+  { tag: t.number, color: "var(--tex-num)" },
+  { tag: t.comment, color: "var(--tex-comment)", fontStyle: "italic" },
+  { tag: t.bracket, color: "var(--tex-bracket)" },
+  { tag: [t.special(t.variableName), t.variableName], color: "var(--tex-math)" },
+  { tag: t.string, color: "var(--tex-atom)" },
+  { tag: t.invalid, color: "var(--fu-negative-text)" },
+]);
+
 const colorFor = (id) => COLORS[[...String(id)].reduce((n, c) => n + c.charCodeAt(0), 0) % COLORS.length];
 const isText = (v) => v instanceof Y.Text;
 
@@ -116,7 +130,7 @@ export function mountTex({ element, docId, user, template, ownerName, title, onS
         bracketMatching(), closeBrackets(), rectangularSelection(), crosshairCursor(), highlightActiveLine(), highlightSelectionMatches(),
         EditorView.lineWrapping,
         /\.bib$/i.test(path) ? [] : StreamLanguage.define(stex),
-        syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
+        syntaxHighlighting(texHighlight),
         search({ top: true }),
         autocompletion({ override: [completer(files)], activateOnTyping: true }),
         lintGutter(), lintComp.of(linter(() => diagnostics[path] || [], { delay: 0 })),

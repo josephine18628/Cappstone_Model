@@ -10,7 +10,7 @@
   var PAGES = [
     ["Overview", "/dashboard", "grid"], ["Research", "/research", "search"], ["Datasets", "/datasets", "database"], ["Library", "/library", "bookmark"],
     ["Projects", "/projects", "folder"], ["Team", "/team", "users"], ["Ideas", "/ideas", "bulb"], ["Documents", "/documents", "doc"],
-    ["Resources", "/resources", "shapes"], ["Milestones", "/milestones", "cal"], ["Settings", "/settings", "gear"], ["Agents (MCP)", "/settings#agents", "plug"],
+    ["Resources", "/resources", "shapes"], ["Milestones", "/milestones", "cal"], ["Settings", "/settings", "gear"], ["Agents", "/agents", "plug"],
   ];
   var ACTIONS = [
     ["Find a project idea", "Talk to the Idea Coach", "/ideas", "bulb", "I"],
@@ -18,7 +18,7 @@
     ["New diagram", "Flowcharts, ER, sequence and more", "/resources", "shapes", ""],
     ["Upload a PDF or Word file", "Open it in the viewer", "/documents", "upload", ""],
     ["Invite a teammate", "Work on projects together", "/team", "users", ""],
-    ["Connect an agent", "Claude, ChatGPT, Cursor…", "/settings#agents", "plug", ""],
+    ["Connect an agent", "Claude, ChatGPT, Cursor…", "/agents", "plug", ""],
   ];
 
   async function load() {

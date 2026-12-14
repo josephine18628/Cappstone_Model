@@ -59,7 +59,9 @@
     "/.well-known/*",
     "/tex",
     "/tex.html",
-    "/avatars/*"
+    "/avatars/*",
+    "/agents",
+    "/agents.html"
   ],
   "exclude": []
 }

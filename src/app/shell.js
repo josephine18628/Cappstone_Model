@@ -51,6 +51,9 @@
     shield: '<path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>',
     shapes: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><circle cx="17" cy="7" r="3.5"/><path d="M12 13.5l4.5 7.5h-9z"/>',
     upload: '<path d="M12 16V5M7 10l5-5 5 5M5 20h14"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/>',
+    moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+    monitor: '<rect x="3" y="4" width="18" height="12.5" rx="2"/><path d="M8.5 20.5h7M12 16.5v4"/>',
     note: '<path d="M15.5 3.5H6a2.5 2.5 0 0 0-2.5 2.5v12A2.5 2.5 0 0 0 6 20.5h12a2.5 2.5 0 0 0 2.5-2.5V8.5z"/><path d="M15 3.5V9h5.5"/>',
     sticky: '<path d="M4 4h16v10l-6 6H4z"/><path d="M14 20v-6h6"/>',
     board: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21l4-4 4 4M7 13l3-3 2 2 4-4"/>',
@@ -100,6 +103,7 @@
       { page: "ideas", href: "/ideas", icon: "bulb", label: "Ideas", feature: "ideas" },
       { page: "documents", href: "/documents", icon: "doc", label: "Documents", feature: "documents" },
       { page: "resources", href: "/resources", icon: "shapes", label: "Resources", feature: "diagrams" },
+      { page: "agents", href: "/agents", icon: "plug", label: "Agents", feature: "agents" },
     ] },
     { title: "Project", items: [{ page: "milestones", href: "/milestones", icon: "cal", label: "Milestones", feature: "projects" }] },
   ];
@@ -123,6 +127,55 @@
     return aside;
   }
 
+  // ---------- theme: light, dark or follow the device (saved per browser) ----------
+  // Each page's <head> sets data-theme before the first paint; this keeps it in sync and drives the controls.
+  var THEME_KEY = "kowari-theme";
+  var darkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  var THEMES = [["light", "Light", "sun"], ["dark", "Dark", "moon"], ["system", "System", "monitor"]];
+  function themePref() { try { return localStorage.getItem(THEME_KEY) || "system"; } catch (e) { return "system"; } }
+  function isDark() { var p = themePref(); return p === "dark" || (p === "system" && !!darkQuery && darkQuery.matches); }
+  function applyTheme() {
+    var dark = isDark();
+    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+    document.querySelectorAll("[data-theme-toggle]").forEach(function (b) {
+      b.innerHTML = icon(dark ? "sun" : "moon");
+      b.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+      b.title = dark ? "Light mode" : "Dark mode";
+    });
+    document.querySelectorAll("[data-theme-options]").forEach(drawThemeOptions);
+    document.dispatchEvent(new CustomEvent("kowari:theme", { detail: { dark: dark, pref: themePref() } }));
+  }
+  function setTheme(pref) {
+    try { if (pref === "system") localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, pref); } catch (e) {}
+    applyTheme();
+  }
+  function drawThemeOptions(box) {
+    var pref = themePref();
+    var compact = box.hasAttribute("data-compact");
+    box.innerHTML = "";
+    THEMES.forEach(function (t) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("role", "radio");
+      b.setAttribute("aria-checked", String(pref === t[0]));
+      b.className = (compact ? "theme-chip" : "theme-card") + (pref === t[0] ? " on" : "");
+      b.innerHTML = compact ? icon(t[2]) + "<span>" + t[1] + "</span>"
+        : '<span class="theme-preview theme-' + t[0] + '" aria-hidden="true"><i></i><i></i><i></i></span><span class="theme-name">' + icon(t[2]) + t[1] + "</span>";
+      b.addEventListener("click", function (e) { e.stopPropagation(); setTheme(t[0]); });
+      box.appendChild(b);
+    });
+  }
+  if (darkQuery) {
+    var onSystem = function () { if (themePref() === "system") applyTheme(); };
+    if (darkQuery.addEventListener) darkQuery.addEventListener("change", onSystem); else if (darkQuery.addListener) darkQuery.addListener(onSystem);
+  }
+  // Changed in another tab
+  window.addEventListener("storage", function (e) { if (e.key === THEME_KEY) applyTheme(); });
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest && e.target.closest("[data-theme-toggle]");
+    if (t) setTheme(isDark() ? "light" : "dark");
+  });
+
   function buildTopbar(crumb) {
     var header = document.createElement("header");
     header.className = "topbar";
@@ -132,9 +185,11 @@
       '<span class="spacer"></span>' +
       '<button class="cmdk-btn" type="button" aria-label="Open the command palette" title="Search everything">' + icon("search") + '<span>Jump to…</span><kbd>' + (navigator.platform.indexOf("Mac") > -1 ? "⌘K" : "Ctrl K") + '</kbd></button>' +
       '<form class="search" action="/research" role="search">' + icon("search") + '<input type="search" name="q" placeholder="Search papers" aria-label="Search papers"></form>' +
+      '<button class="icon-btn theme-btn" type="button" data-theme-toggle aria-label="Switch to dark mode" title="Dark mode">' + icon("moon") + "</button>" +
       '<div class="user-menu"><button class="avatar" type="button" aria-haspopup="true" aria-expanded="false" data-user="initials">··</button>' +
       '<div class="dropdown" role="menu"><div class="who"><b data-user="name">&nbsp;</b><span data-user="email">&nbsp;</span></div>' +
       '<a class="menu-link" role="menuitem" href="/settings">' + icon("gear") + "Settings</a>" +
+      '<div class="menu-theme" role="group" aria-label="Theme" data-theme-options data-compact></div>' +
       '<button type="button" role="menuitem" data-logout>' + icon("logout") + "Log out</button></div></div>";
     header.querySelector(".crumbs b").textContent = crumb;
     return header;
@@ -236,6 +291,7 @@
     var collapsible = app.hasAttribute("data-sidebar");
     app.insertBefore(buildSidebar(app.getAttribute("data-page"), collapsible), main);
     main.insertBefore(buildTopbar(app.getAttribute("data-title") || ""), main.firstChild);
+    applyTheme();
 
     var avatar = main.querySelector(".avatar");
     userPromise.then(function (user) {
@@ -368,6 +424,6 @@
   userPromise.then(function (u) { featureCache = (u && u.features) || {}; });
   function can(feature) { return !featureCache || featureCache[feature] !== false; }
 
-  window.Kowari = { api: api, toast: toast, el: el, icon: icon, fileIcon: fileIcon, user: userPromise, avatarUrl: avatarUrl, avatarEl: avatarEl, can: can };
+  window.Kowari = { api: api, toast: toast, el: el, icon: icon, fileIcon: fileIcon, user: userPromise, avatarUrl: avatarUrl, avatarEl: avatarEl, can: can, theme: { get: themePref, set: setTheme, isDark: isDark } };
   mount();
 })();

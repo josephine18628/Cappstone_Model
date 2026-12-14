@@ -4,7 +4,7 @@
   var el = K.el;
   var root = document.getElementById("connect");
   var q = new URLSearchParams(location.search);
-  if (!q.get("client_id")) { location.replace("/settings#agents"); return; }
+  if (!q.get("client_id")) { location.replace("/agents"); return; }
 
   var CAN = [
     ["doc", "Create documents from templates, read them, and write in them (text, images, diagrams)"],
@@ -41,7 +41,7 @@
         el("h1", {}, [el("b", { text: client.name }), " wants to use your Kowari account"]),
         el("p", { class: "muted", text: "Signed in as " + user.name + " (" + user.email + "). It will act as you, with the same access you have." }),
         el("ul", { class: "connect-list" }, CAN.map(function (c) { return el("li", {}, [el("span", { html: K.icon(c[0]) }), el("span", { text: c[1] })]); })),
-        el("p", { class: "connect-note" }, ["It can't use the Idea Coach or see your idea chats. Every change it makes shows in the document's history, and you can disconnect it any time in ", el("a", { href: "/settings#agents", text: "Settings → Agents" }), "."]),
+        el("p", { class: "connect-note" }, ["It can't use the Idea Coach or see your idea chats. Every change it makes shows in the document's history, and you can disconnect it any time in ", el("a", { href: "/agents", text: "Agents" }), "."]),
         el("p", { class: "muted small", text: "You'll return to " + client.redirectHost + "." }),
         el("div", { class: "card-actions" }, [deny, el("span", { class: "spacer" }), allow]),
       );

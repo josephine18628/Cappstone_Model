@@ -15,7 +15,7 @@ Connected apps are shown with their official marks (Claude, ChatGPT/OpenAI, Curs
 | Claude Code | `claude mcp add --transport http kowari https://kowari.visiostudioworks.com/mcp`, then `/mcp` to sign in. Or add `--header "Authorization: Bearer <token>"`. |
 | Cursor, VS Code, others | `{ "mcpServers": { "kowari": { "url": ".../mcp", "headers": { "Authorization": "Bearer <token>" } } } }` |
 
-Settings → Agents shows these instructions, creates personal access tokens (shown once), lists connected apps with Disconnect, and lists what agents did recently.
+the Agents page shows these instructions, creates personal access tokens (shown once), lists connected apps with Disconnect, and lists what agents did recently.
 
 ## Authentication
 
@@ -74,3 +74,19 @@ Heading and caption numbers are added by the editor, so agents never type them. 
 - discovery documents and redirect rules
 - the whole OAuth flow: registration, consent, PKCE failure and success, refresh, reuse refusal, disconnect
 - personal tokens
+
+## The Agents page
+
+`/agents` (in the sidebar; hidden when the `agents` feature is off) lists the assistants Kowari supports: Claude,
+ChatGPT, Claude Code, Cursor, VS Code and any other MCP app. Each card shows whether it's connected and when it was
+last used, and **How do I set this up?** opens a step-by-step guide (`src/app/agents.js`):
+
+- The steps explain where to click in that app, with the MCP URL and commands ready to copy. Apps that use a token
+  can create one inside the guide; it's shown once and filled into the snippets.
+- The last step waits for the agent: the page polls `/api/account/agents` every 3 seconds and treats a new app
+  connection, a token or app used since the guide opened, or any agent call since then as connected. It then shows
+  a congratulations screen with things to try. If nothing arrives, *Check again* and troubleshooting tips appear.
+- `/agents?setup=claude` (or `chatgpt`, `claude-code`, `cursor`, `vscode`, `other`) opens a guide directly.
+
+Below the cards: connected apps (disconnect), personal access tokens (create, revoke), and what agents did recently.
+
