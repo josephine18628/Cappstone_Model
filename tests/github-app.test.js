@@ -146,6 +146,7 @@ test("sign-in: state and PKCE, single use, only for the person who started it, t
   const { env, DB, gh, restore } = setup();
   try {
     assert.deepEqual(appMissing({ KOWARI_SECRET_KEY: KEY }), ["GITHUB_APP_CLIENT_ID", "GITHUB_APP_CLIENT_SECRET", "GITHUB_APP_SLUG"]);
+    assert.deepEqual(appMissing({ KOWARI_SECRET_KEY: KEY, GITHUB_APP_CLIENT_ID: "a", GITHUB_APP_SLUG: "s", GITHUB_CLIENT_SECRET: "x" }), [], "the secret's shorter name works too");
     const url = new URL(await startSignIn(env, owner.id, "https://k.test", "/project?id=p1#code"));
     assert.equal(url.origin + url.pathname, "https://github.com/login/oauth/authorize");
     assert.equal(url.searchParams.get("redirect_uri"), "https://k.test/api/github/callback");
