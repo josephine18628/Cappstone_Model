@@ -626,7 +626,10 @@
           if (ev.type === "step") { markStep(ev.step); if (ev.step === "done") activityEl.textContent = ""; }
           else if (ev.type === "activity") showActivity(ev.kind, ev.text);
           else if (ev.type === "log") addLog(ev.text, ev.icon);
-          else if (ev.type === "plan") addLog("Search plan: " + ev.angles.map(function (a) { return a.query; }).slice(0, 4).join(" · ") + (ev.angles.length > 4 ? " …" : ""), "plan");
+          else if (ev.type === "plan") {
+            addLog("Search plan: " + ev.angles.map(function (a) { return a.query; }).slice(0, 4).join(" · ") + (ev.angles.length > 4 ? " …" : ""), "plan");
+            if ((ev.github || []).length) addLog("Also checking GitHub for projects already built: " + ev.github.join(" · "), "code");
+          }
           else if (ev.type === "gaps") addLog(ev.gaps.length + " gaps recorded", "gap");
           else if (ev.type === "done") finished = ev;
           else if (ev.type === "error") failure = ev.error;

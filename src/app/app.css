@@ -2647,3 +2647,33 @@ html[data-theme="dark"] { --tex-cmd: #c4b5fd; --tex-kw: #67e8f9; --tex-atom: #93
 .repo-meta span { display: inline-flex; align-items: center; gap: 3px; }
 .repo-meta .i { width: 12px; height: 12px; }
 .repo-how { color: var(--fu-body); font-style: italic; }
+/* admin: status */
+.status-pane { display: flex; flex-direction: column; gap: 14px; }
+.status-head .card-head { align-items: flex-start; }
+.status-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 4px; }
+.status-count { display: flex; flex-direction: column; padding: 10px 12px; border-radius: 12px; background: var(--fu-sunken); box-shadow: inset 0 0 0 1px var(--fu-line); }
+.status-count b { font-size: 22px; font-variant-numeric: tabular-nums; color: var(--fu-ink); }
+.status-count span { font-size: 12.5px; color: var(--fu-muted); }
+.status-count.s-ok b { color: var(--fu-positive-text); }
+.status-count.s-warn b { color: var(--fu-warning-text); }
+.status-count.s-fail b { color: var(--fu-negative-text); }
+.status-group-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 4px; }
+.status-group-head h3 { margin: 0; font-size: 14px; }
+.status-list { margin: 0; padding: 0; list-style: none; }
+.status-row { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto 56px 32px; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--fu-line); }
+.status-row:first-child { border-top: 0; }
+.status-dot { width: 10px; height: 10px; border-radius: 99px; background: var(--fu-line-strong); }
+.s-ok .status-dot { background: var(--fu-positive); }
+.s-warn .status-dot { background: var(--fu-warning); }
+.s-fail .status-dot { background: var(--fu-negative); box-shadow: 0 0 0 3px var(--fu-negative-soft); }
+.status-text { display: flex; flex-direction: column; min-width: 0; }
+.status-text b { font-size: 13.5px; color: var(--fu-ink); font-weight: 600; }
+.status-text span { overflow-wrap: anywhere; }
+.status-state { font-size: 12px; font-weight: 600; white-space: nowrap; }
+.s-ok .status-state { color: var(--fu-positive-text); }
+.s-warn .status-state { color: var(--fu-warning-text); }
+.s-fail .status-state { color: var(--fu-negative-text); }
+.s-off .status-state { color: var(--fu-muted); }
+.status-ms { text-align: right; font-variant-numeric: tabular-nums; }
+.icon-btn.spinning .i { animation: guide-spin 0.9s linear infinite; }
+@media (max-width: 640px) { .status-row { grid-template-columns: 10px minmax(0, 1fr) 32px; } .status-state, .status-ms { display: none; } .status-summary { grid-template-columns: repeat(2, 1fr); } }

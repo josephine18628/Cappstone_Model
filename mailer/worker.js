@@ -3,6 +3,10 @@ const FROM = { email: "kowari@visiostudioworks.com", name: "Kowari" };
 
 export default {
   async fetch(request, env) {
+    // Health check for Admin → Status: is the email binding there? (sends nothing)
+    if (request.method === "GET" && new URL(request.url).pathname === "/health") {
+      return Response.json({ ok: Boolean(env.EMAIL && typeof env.EMAIL.send === "function"), from: FROM.email });
+    }
     if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
     let message;
     try {

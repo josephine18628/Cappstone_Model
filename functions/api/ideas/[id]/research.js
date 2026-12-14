@@ -5,7 +5,7 @@ import { json, readJson } from "../../../../lib/auth.js";
 import * as ai from "../../../../lib/ai.js";
 import { LIMITS, retryAfter, recordAttempt, tooManyRequests } from "../../../../lib/ratelimit.js";
 import { trackQuota, TRACK_IDS } from "../../../../lib/ideas/brief.js";
-import { runResearch, synthesise, briefForPrompt, Corpus, humanise } from "../../../../lib/ideas/agent.js";
+import { runResearch, synthesise, briefForPrompt, Corpus, humanise, checkBuiltBefore } from "../../../../lib/ideas/agent.js";
 import { realTools } from "../../../../lib/ideas/tools.js";
 import { presentSystem } from "../../../../lib/ideas/prompts.js";
 import { loadChat, loadProfile, listIdeas, saveIdeas, addMessage, saveChat, publicChat } from "../../../../lib/ideas/store.js";
@@ -58,6 +58,8 @@ export async function onRequestPost({ request, env, data, params, waitUntil }) {
         emit({ type: "step", step: "ideas", label: "Writing new ideas from the same research, using your feedback" });
         const ideas = await synthesise({ env, ai, corpus, studentBrief: briefForPrompt(chat.brief, profile), quota: trackQuota(tracks.length ? tracks : TRACK_IDS, 10), meta, feedback, avoid: previous.map((i) => i.title), emit });
         if (!ideas.length) throw new Error("Couldn't write new grounded ideas this time. Try a new search instead.");
+        // Projects already built, for these ideas too (the research behind them may predate GitHub search)
+        await checkBuiltBefore({ ideas, tools: realTools(env, meta), corpus, emit });
         let presentation;
         try {
           presentation = (await ai.chatJson(env, {

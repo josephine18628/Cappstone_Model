@@ -64,3 +64,21 @@ People see a live form on their dashboard until they answer it or choose "Not no
 The **Agents** tab shows agent activity: actions per day, most-used tools, who uses agents, connected apps and tokens, and the latest actions. See [agents.md](agents.md).
 
 Migration `0015_forms_and_agents.sql` adds `forms`, `form_responses`, `form_dismissals`, `api_tokens`, `oauth_clients`, `oauth_codes` and `agent_calls`. Tests: `tests/forms.test.js`.
+
+## Status
+
+**Admin → Status** checks, live, everything Kowari depends on, from where Kowari runs (`lib/status.js`,
+`GET /api/admin/status`). Each check makes a real, harmless request, so "Working" means it actually works:
+
+| Group | Checks |
+|---|---|
+| Platform | D1 (counts people and documents), R2 (lists one file), live editing (opens a status room in the collab worker), email (the mailer's `/health`: is its email binding there; sends nothing), Turnstile (sends a deliberately invalid token: Cloudflare's answer says whether the secret key is valid) |
+| AI | The fast, deep and fallback Workers AI models each answer "Reply with the single word OK" (recorded as `status` usage against the admin) |
+| GitHub | The token (`/rate_limit`: accepted or rejected, searches left of 30 a minute) and a real repository search |
+| Research papers | One tiny search per source (arXiv, OpenAlex, Crossref, Europe PMC, Hugging Face, Semantic Scholar, CORE) and an Unpaywall DOI lookup |
+| Datasets | One tiny search per source, IMF yearly figures for Ghana, and a Ghana chart table served from `/data/ghana/` |
+| Writing tools | The LaTeX compiler builds a one-line PDF, Kroki renders a test diagram, DiceBear draws a picture |
+
+States: **Working**, **Limited** (works but rate limited or missing an optional key; the detail says which key
+would help), **Not working**, **Not set up** (optional, e.g. CORE without `CORE_API`). Every row has its own
+"check again" button; a check that doesn't answer within 22 seconds counts as not working.

@@ -32,7 +32,7 @@
     return new Date(iso + "T00:00:00Z").toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" });
   }
   var PURPOSE = {
-    coach: "Idea Coach", ideas: "Idea research", draft: "Proposal drafts", voice: "Voice input", ocr: "Scanned-PDF OCR",
+    coach: "Idea Coach", ideas: "Idea research", draft: "Proposal drafts", voice: "Voice input", ocr: "Scanned-PDF OCR", status: "Status checks",
   };
   var MODEL = {
     "@cf/zai-org/glm-4.7-flash": "GLM-4.7 Flash", "@cf/openai/gpt-oss-120b": "gpt-oss-120b",
@@ -367,6 +367,73 @@
         pager,
       ]);
     },
+  };
+
+  // ---------- status: live checks of everything Kowari depends on ----------
+  var STATE = { ok: "Working", warn: "Limited", fail: "Not working", off: "Not set up" };
+  var statusReport = null;
+  TABS.status = async function () {
+    var pane = el("div", { class: "status-pane" });
+    function draw(report, running) {
+      var s = report ? report.summary : null;
+      var head = el("section", { class: "card status-head" }, [
+        el("div", { class: "card-head" }, [
+          el("div", {}, [
+            el("h2", { text: "Status" }),
+            el("p", { text: "Every service Kowari depends on, checked live from where Kowari runs: a tiny real request to each (a search, a one-line compile, a five-token AI reply). Nothing is sent to anyone." }),
+          ]),
+          el("button", { type: "button", class: "btn btn-primary btn-sm", disabled: running || null, html: K.icon("arrow") + (running ? "Checking…" : report ? "Check again" : "Run checks"), onclick: function () { run(); } }),
+        ]),
+        report ? el("div", { class: "status-summary" }, ["ok", "warn", "fail", "off"].map(function (k) {
+          return el("div", { class: "status-count s-" + k }, [el("b", { text: String(s[k]) }), el("span", { text: STATE[k] })]);
+        })) : null,
+        report ? el("p", { class: "muted small", text: "Checked " + new Date(report.checkedAt).toLocaleTimeString() + " in " + (report.ms / 1000).toFixed(1) + " s." }) : el("p", { class: "muted small", text: running ? "Running about 30 checks; the slowest take ~15 seconds." : "" }),
+      ].filter(Boolean));
+      var groups = [];
+      (report ? report.checks : []).forEach(function (c) {
+        var g = groups.filter(function (x) { return x.name === c.group; })[0];
+        if (!g) groups.push(g = { name: c.group, items: [] });
+        g.items.push(c);
+      });
+      pane.replaceChildren.apply(pane, [head].concat(groups.map(function (g) {
+        var bad = g.items.filter(function (c) { return c.state === "fail"; }).length;
+        return el("section", { class: "card status-group" }, [
+          el("div", { class: "status-group-head" }, [el("h3", { text: g.name }), el("span", { class: "muted small", text: bad ? bad + " not working" : g.items.length + " checked" })]),
+          el("ul", { class: "status-list" }, g.items.map(function (c) {
+            var again = el("button", { type: "button", class: "icon-btn", "aria-label": "Check " + c.name + " again", title: "Check again", html: K.icon("arrow") });
+            again.addEventListener("click", function () { recheck(c.id, again); });
+            return el("li", { class: "status-row s-" + c.state }, [
+              el("span", { class: "status-dot", "aria-hidden": "true" }),
+              el("div", { class: "status-text" }, [
+                el("b", { text: c.name }),
+                el("span", { class: "muted small", text: c.detail }),
+              ]),
+              el("span", { class: "status-state", text: STATE[c.state] + (c.optional && c.state === "off" ? " (optional)" : "") }),
+              el("span", { class: "status-ms muted small", text: c.ms >= 1000 ? (c.ms / 1000).toFixed(1) + " s" : c.ms + " ms" }),
+              again,
+            ]);
+          })),
+        ]);
+      })));
+    }
+    function run() {
+      draw(statusReport, true);
+      K.api("/api/admin/status").then(function (r) { statusReport = r; draw(r, false); }).catch(function (e) { K.toast(e.message); draw(statusReport, false); });
+    }
+    function recheck(id, btn) {
+      btn.disabled = true;
+      btn.classList.add("spinning");
+      K.api("/api/admin/status?only=" + encodeURIComponent(id)).then(function (r) {
+        var fresh = r.checks[0];
+        statusReport.checks = statusReport.checks.map(function (c) { return c.id === id ? fresh : c; });
+        statusReport.summary = { ok: 0, warn: 0, fail: 0, off: 0 };
+        statusReport.checks.forEach(function (c) { statusReport.summary[c.state]++; });
+        draw(statusReport, false);
+      }).catch(function (e) { K.toast(e.message); btn.disabled = false; btn.classList.remove("spinning"); });
+    }
+    if (statusReport) draw(statusReport, false);
+    else run();
+    return pane;
   };
 
   // ---------- roles and feature gating ----------
