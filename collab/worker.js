@@ -6,6 +6,7 @@
 // request here through a Durable Object binding with the user's identity in trusted headers.
 import { YServer } from "y-partyserver";
 import * as Y from "yjs";
+import { readContent, applyEdit, headings, wordCount as countWords } from "./content.js";
 
 const SESSION_GAP_MS = 5 * 60 * 1000; // edits closer together than this belong to one session
 const MAX_VERSIONS = 100;
@@ -191,6 +192,38 @@ export class DocumentRoom extends YServer {
       const now = Date.now();
       this.sql(`INSERT INTO sessions (user_id, user_name, started_at, ended_at, edits, note) VALUES (?, ?, ?, ?, 0, ?)`, user.id, user.name, now, now, `Restored the version “${restored ? restored.label : "earlier version"}”`);
       return json({ ok: true });
+    }
+
+    // Content as ProseMirror JSON, for agents reading the document
+    if (request.method === "GET" && path === "/content") {
+      const meta = this.document.getMap("meta");
+      return json({ initialized: Boolean(meta.get("initialized")), meta: meta.toJSON(), content: readContent(this.document), headings: headings(this.document), words: countWords(this.document) });
+    }
+
+    // Edits from an agent: { meta?, edits: [{ op, nodes, heading, level, find, replace, all }] }.
+    // Applied through the live document, so open editors update at once and the edit is attributed.
+    if (request.method === "POST" && path === "/apply") {
+      if (user.readOnly) return json({ error: "You can't edit this document." }, 403);
+      const body = await request.json().catch(() => ({}));
+      const edits = Array.isArray(body.edits) ? body.edits.slice(0, 20) : [];
+      // Anything that removes text first keeps a version to go back to
+      if (edits.some((e) => e.op === "replace" || e.op === "section_replace" || e.op === "replace_text")) {
+        this.sql(`INSERT INTO meta (key, value) VALUES ('dirty', '1') ON CONFLICT(key) DO UPDATE SET value = '1'`);
+        this.saveVersion(`Before ${user.name} edited`);
+      }
+      const results = [];
+      const origin = { state: { user } };
+      this.document.transact(() => {
+        const meta = this.document.getMap("meta");
+        for (const [key, value] of Object.entries(body.meta && typeof body.meta === "object" ? body.meta : {})) meta.set(key, value);
+        for (const edit of edits) {
+          const result = applyEdit(this.document, edit);
+          results.push(result);
+          if (result.error) break;
+        }
+      }, origin);
+      const failed = results.find((r) => r.error);
+      return json({ ok: !failed, results, headings: headings(this.document), words: countWords(this.document), ...(failed ? { error: failed.error } : {}) }, failed ? 422 : 200);
     }
 
     return json({ error: "Not found" }, 404);

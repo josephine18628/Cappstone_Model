@@ -2,6 +2,7 @@
 // Only runs on the paths listed in src/_routes.json.
 import { json, getSessionUser } from "../lib/auth.js";
 import { isAdmin } from "../lib/admin.js";
+import { wellKnown } from "../lib/oauth-meta.js";
 
 // Record activity for the admin dashboard, at most every 10 minutes per person, off the request's critical path
 function touch(env, user, waitUntil) {
@@ -10,10 +11,10 @@ function touch(env, user, waitUntil) {
   if (waitUntil) waitUntil(update);
 }
 
-const APP_PAGES = ["/dashboard", "/research", "/paper", "/reader", "/library", "/datasets", "/dataset", "/team", "/projects", "/milestones", "/settings", "/documents", "/doc", "/doc-print", "/file", "/onboarding", "/resources", "/diagram", "/ideas", "/project", "/admin"];
+const APP_PAGES = ["/dashboard", "/research", "/paper", "/reader", "/library", "/datasets", "/dataset", "/team", "/projects", "/milestones", "/settings", "/documents", "/doc", "/doc-print", "/file", "/onboarding", "/resources", "/diagram", "/ideas", "/project", "/admin", "/form-builder", "/form", "/connect"];
 const PROTECTED = new Set(APP_PAGES.flatMap((p) => [p, `${p}.html`]));
 // API routes that need a signed-in user; handlers read it from data.user
-const PRIVATE_API = ["/api/papers/", "/api/datasets/", "/api/library/", "/api/library", "/api/team", "/api/projects", "/api/milestones", "/api/account", "/api/documents", "/api/files", "/api/schools", "/api/onboarding", "/api/diagrams", "/api/ideas", "/api/voice", "/api/admin"];
+const PRIVATE_API = ["/api/papers/", "/api/datasets/", "/api/library/", "/api/library", "/api/team", "/api/projects", "/api/milestones", "/api/account", "/api/documents", "/api/files", "/api/schools", "/api/onboarding", "/api/diagrams", "/api/ideas", "/api/voice", "/api/admin", "/api/forms", "/api/oauth"];
 const GUEST_ONLY = new Set(["/login", "/login.html", "/signup", "/signup.html"]);
 // Accounts live on the custom domain; Turnstile only accepts tokens issued there
 const CANONICAL_HOST = "kowari.visiostudioworks.com";
@@ -22,6 +23,12 @@ const PAGES_HOST = "kowari.pages.dev";
 export async function onRequest({ request, env, next, data, waitUntil }) {
   const url = new URL(request.url);
   const path = url.pathname.length > 1 ? url.pathname.replace(/\/$/, "") : url.pathname;
+
+  // OAuth discovery for MCP clients
+  if (path.startsWith("/.well-known/")) {
+    const found = wellKnown(url);
+    if (found) return found;
+  }
 
   if (path.startsWith("/api/") && request.method !== "GET" && request.method !== "HEAD") {
     if (request.headers.get("Origin") !== url.origin) return json({ error: "Cross-site request blocked." }, 403);
@@ -40,7 +47,11 @@ export async function onRequest({ request, env, next, data, waitUntil }) {
   }
   if (isProtected || GUEST_ONLY.has(path)) {
     const user = await getSessionUser(request, env);
-    if (isProtected && !user) return Response.redirect(new URL("/login", url).toString(), 302);
+    // Signed out: log in first, then come back here (e.g. to approve an app's connection)
+    if (isProtected && !user) {
+      const back = `${url.pathname}${url.search}`;
+      return Response.redirect(new URL(back === "/dashboard" ? "/login" : `/login?next=${encodeURIComponent(back)}`, url).toString(), 302);
+    }
     if (!isProtected && user) return Response.redirect(new URL("/dashboard", url).toString(), 302);
     // New accounts answer a few questions before using the app; their destination is kept
     const onboarding = path === "/onboarding" || path === "/onboarding.html";
@@ -50,7 +61,7 @@ export async function onRequest({ request, env, next, data, waitUntil }) {
     }
     if (user && user.onboarded_at && onboarding) return Response.redirect(new URL("/dashboard", url).toString(), 302);
     // The admin area is only for people listed in ADMIN_EMAILS
-    if (user && (path === "/admin" || path === "/admin.html") && !isAdmin(env, user)) return Response.redirect(new URL("/dashboard", url).toString(), 302);
+    if (user && ["/admin", "/admin.html", "/form-builder", "/form-builder.html"].includes(path) && !isAdmin(env, user)) return Response.redirect(new URL("/dashboard", url).toString(), 302);
     touch(env, user, waitUntil);
   }
 

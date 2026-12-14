@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Settings | Kowari</title>
   <link rel="shortcut icon" type="image/svg+xml" href="/assets/images/logos/favicon.svg">
-  <link rel="stylesheet" href="/app/loopo.css?v=01ebacerb8u">
-  <link rel="stylesheet" href="/app/app.css?v=01ebacerb8u">
+  <link rel="stylesheet" href="/app/loopo.css?v=1be58adg84y">
+  <link rel="stylesheet" href="/app/app.css?v=1be58adg84y">
 </head>
 <body>
   <div class="app loading" data-page="settings" data-title="Settings">
@@ -68,10 +68,16 @@
             <button class="btn btn-ghost btn-sm align-start sign-out-others" type="button"><svg class="i"><use href="#i-logout"/></svg>Sign out of other devices</button>
           </section>
         </div>
+
+        <section class="card agents-card" id="agents" aria-labelledby="agents-title">
+          <div class="card-head"><div><h2 id="agents-title">Agents</h2><p>Connect Claude, ChatGPT, Cursor or any MCP-capable agent to Kowari, so it can write in your documents, find papers, and keep your projects and milestones up to date. It acts as you. It can't use the Idea Coach.</p></div></div>
+          <div data-agents><p class="muted loading-line">Loading…</p></div>
+        </section>
       </main>
     </div>
   </div>
-  <script src="/app/shell.js?v=01ebacerb8u"></script>
-  <script src="/app/settings.js?v=01ebacerb8u"></script>
+  <script src="/app/shell.js?v=1be58adg84y"></script>
+  <script src="/app/settings.js?v=1be58adg84y"></script>
+  <script src="/app/settings-agents.js?v=1be58adg84y"></script>
 </body>
 </html>

@@ -96,4 +96,27 @@
     }
     if (count > 0) markDone("research");
   }).catch(function () {});
+
+  // Feedback forms from the Kowari team that are waiting for this person
+  K.api("/api/forms").then(function (data) {
+    if (!data.forms.length) return;
+    var f = data.forms[0];
+    var el = K.el;
+    var card = el("section", { class: "form-invite", "aria-label": "Feedback request" }, [
+      el("span", { class: "form-invite-icon", html: K.icon("form") }),
+      el("div", { class: "form-invite-text" }, [
+        el("b", { text: f.title }),
+        el("span", { class: "muted", text: (f.description ? f.description.slice(0, 140) + (f.description.length > 140 ? "…" : "") + " · " : "") + f.questions + " question" + (f.questions === 1 ? "" : "s") + (data.forms.length > 1 ? " · " + (data.forms.length - 1) + " more waiting" : "") }),
+      ]),
+      el("a", { class: "btn btn-primary btn-sm", href: "/form?id=" + encodeURIComponent(f.id), text: "Answer" }),
+    ]);
+    var later = el("button", { type: "button", class: "btn btn-ghost btn-sm", text: "Not now" });
+    later.addEventListener("click", function () {
+      card.remove();
+      K.api("/api/forms/" + encodeURIComponent(f.id) + "/dismiss", { method: "POST" }).catch(function () {});
+    });
+    card.append(later);
+    var head = document.querySelector(".page-head");
+    head.parentNode.insertBefore(card, head.nextSibling);
+  }).catch(function () {});
 })();

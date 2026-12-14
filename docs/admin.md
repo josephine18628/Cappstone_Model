@@ -31,3 +31,36 @@ Migration `0014_admin.sql` adds `users.last_seen_at` and indexes for the date-ra
 | `DELETE /api/admin/schools/:id` | Remove a school people added. |
 
 Charts are plain SVG drawn in `src/app/admin.js`. Each chart has a hover tooltip and a "Show as a table" view. Tests: `tests/admin.test.js`.
+
+## Feedback forms
+
+The **Forms** tab lists every form with its status, who it's for, reach, responses and response rate. **New form** opens the builder (`/form-builder?id=`, admins only), which works like Tally:
+
+- The form is a page: click the title, description or any question to edit it in place.
+- Type `/` on the last line (or click `+` beside any block) to insert a block. Text typed before the `/` becomes the question.
+  - Questions: short answer, long answer, multiple choice, checkboxes, dropdown, rating, linear scale, email, number, date.
+  - Layout: heading, text, divider, page break.
+- In option lists, Enter adds an option, Backspace on an empty one removes it, and "Other" lets people type their own.
+- Drag a block by its handle to reorder it. Clicking the handle offers required/optional, duplicate, move, delete and "turn into" another question type. The `*` beside a question toggles whether it's required.
+- Everything autosaves. **Preview** shows exactly what people see, using the same renderer as `/form`.
+- **Publish** chooses the audience: everyone, or people at specific schools (with a live count). You can narrow it to roles, and optionally email everyone it's for. People who join later and match see it too. A live form can be shared by link, or closed.
+- **Results** shows each question's summary (choice counts, rating and scale averages with distributions, text answers) and every response with the person and their school, and downloads them as CSV. The CSV is protected against spreadsheet formula injection.
+
+People see a live form on their dashboard until they answer it or choose "Not now". They answer at `/form?id=`: one page at a time if the form has page breaks, with required questions checked in the browser and on the server, and one response each.
+
+| Method and path | Does |
+| --- | --- |
+| `GET/POST /api/admin/forms` | List forms; create one |
+| `GET/PATCH/DELETE /api/admin/forms/:id` | One form; autosave; delete |
+| `POST /api/admin/forms/:id/publish` | `{ status: live \| closed \| draft, audience, email }` |
+| `GET /api/admin/forms/:id/responses[?format=csv]` | Summary and responses |
+| `GET /api/admin/forms/audience` | Schools with people, and the reach of a choice |
+| `GET /api/forms` | Forms waiting for me |
+| `GET/POST /api/forms/:id` | A form to answer; submit answers |
+| `POST /api/forms/:id/dismiss` | Not now |
+
+## Agents
+
+The **Agents** tab shows agent activity: actions per day, most-used tools, who uses agents, connected apps and tokens, and the latest actions. See [agents.md](agents.md).
+
+Migration `0015_forms_and_agents.sql` adds `forms`, `form_responses`, `form_dismissals`, `api_tokens`, `oauth_clients`, `oauth_codes` and `agent_calls`. Tests: `tests/forms.test.js`.

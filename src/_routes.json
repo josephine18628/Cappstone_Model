@@ -47,7 +47,16 @@
     "/project",
     "/project.html",
     "/admin",
-    "/admin.html"
+    "/admin.html",
+    "/form-builder",
+    "/form-builder.html",
+    "/form",
+    "/form.html",
+    "/connect",
+    "/connect.html",
+    "/mcp",
+    "/oauth/*",
+    "/.well-known/*"
   ],
   "exclude": []
 }

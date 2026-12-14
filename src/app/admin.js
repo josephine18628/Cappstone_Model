@@ -259,6 +259,73 @@
       ]);
     },
 
+    agents: async function () {
+      var d = await K.api("/api/admin/agents?days=" + state.days);
+      var t = d.totals;
+      return el("div", {}, [
+        el("section", { class: "kpis admin-kpis" }, [
+          kpi("Agent actions", num(t.calls), num(t.failed) + " failed · " + rangeLabel()),
+          kpi("People using agents", num(t.people), rangeLabel()),
+          kpi("Connections", num(t.apps + t.tokens), num(t.apps) + " apps · " + num(t.tokens) + " personal tokens"),
+          kpi("Typical action", t.ms ? (t.ms / 1000).toFixed(1) + " s" : "–", "average time per tool call"),
+        ]),
+        el("div", { class: "chart-grid" }, [
+          trend(d.daily, { title: "Agent actions per day", total: num(t.calls) }),
+          bars(d.tools.slice(0, 12).map(function (r) { return { label: r.tool.replace(/_/g, " "), value: r.calls, detail: num(r.failed) + " failed" }; }), { title: "Most used tools", format: num }),
+        ]),
+        el("section", { class: "card" }, [
+          el("div", { class: "card-head" }, [el("div", {}, [el("h2", { text: "Who uses agents" })])]),
+          d.people.length ? table(["Person", "Actions", "Last used"], d.people.map(function (p) { return [personLink(p), num(p.calls), ago(p.last_at)]; })) : el("p", { class: "muted small", text: "Nobody has connected an agent yet." }),
+        ]),
+        el("section", { class: "card" }, [
+          el("div", { class: "card-head" }, [el("div", {}, [el("h2", { text: "Apps and tokens" })])]),
+          d.apps.length ? table(["Agent", "Connected with", "Actions"], d.apps.map(function (a) { return [a.name, a.kind === "personal" ? "Personal token" : "OAuth", num(a.calls)]; })) : el("p", { class: "muted small", text: "No agent activity in this period." }),
+        ]),
+        el("section", { class: "card" }, [
+          el("div", { class: "card-head" }, [el("div", {}, [el("h2", { text: "Latest actions" })])]),
+          d.recent.length ? table(["When", "Person", "Agent", "Tool", "Result", "Time"], d.recent.map(function (r) { return [ago(r.created_at), r.name, r.agent || "", r.tool.replace(/_/g, " "), r.ok ? "done" : "failed", r.ms ? r.ms + " ms" : ""]; })) : el("p", { class: "muted small", text: "No agent activity yet." }),
+        ]),
+      ]);
+    },
+
+    forms: async function () {
+      var data = await K.api("/api/admin/forms");
+      var create = el("button", { type: "button", class: "btn btn-primary btn-sm", html: K.icon("plus") + "New form" });
+      create.addEventListener("click", async function () {
+        create.disabled = true;
+        try {
+          var res = await K.api("/api/admin/forms", { method: "POST", body: {} });
+          location.href = "/form-builder?id=" + encodeURIComponent(res.id);
+        } catch (err) { K.toast(err.message); create.disabled = false; }
+      });
+      var STATUS = { draft: ["Draft", "muted"], live: ["Live", "ok"], closed: ["Closed", "warn"] };
+      var rows = data.forms.map(function (f) {
+        var s = STATUS[f.status] || STATUS.draft;
+        var who = f.audience.type === "schools" ? f.audience.schoolIds.length + " school" + (f.audience.schoolIds.length === 1 ? "" : "s") : "Everyone";
+        if (f.audience.roles.length) who += " · " + f.audience.roles.join(", ");
+        var tr = el("tr", { class: "row-link", tabindex: "0" }, [
+          el("td", {}, [el("div", { class: "who-cell" }, [el("div", {}, [el("b", { text: f.title }), el("span", { class: "muted small", text: f.questions + " question" + (f.questions === 1 ? "" : "s") })])])]),
+          el("td", {}, [el("span", { class: "pill " + s[1], text: s[0] })]),
+          el("td", { text: who }),
+          el("td", { text: num(f.reach) }),
+          el("td", { text: num(f.responses) + (f.reach && f.status !== "draft" ? " (" + Math.round((f.responses / f.reach) * 100) + "%)" : "") }),
+          el("td", { text: f.lastResponse ? ago(f.lastResponse) : "" }),
+          el("td", { text: ago(f.updatedAt) }),
+        ]);
+        var open = function () { location.href = "/form-builder?id=" + encodeURIComponent(f.id) + (f.responses ? "#results" : ""); };
+        tr.addEventListener("click", open);
+        tr.addEventListener("keydown", function (e) { if (e.key === "Enter") open(); });
+        return tr;
+      });
+      return el("section", { class: "card" }, [
+        el("div", { class: "card-head" }, [el("div", {}, [el("h2", { text: "Feedback forms" }), el("p", { text: "Build a form, send it to everyone or to people at particular schools, and read the answers." })]), create]),
+        data.forms.length ? el("div", { class: "admin-table" }, [el("table", {}, [
+          el("thead", {}, [el("tr", {}, ["Form", "Status", "For", "Reach", "Responses", "Last response", "Edited"].map(function (h) { return el("th", { text: h }); }))]),
+          el("tbody", {}, rows),
+        ])]) : el("p", { class: "muted small", text: "No forms yet. Create one to ask people what they think." }),
+      ]);
+    },
+
     users: async function () {
       var u = state.users;
       var data = await K.api("/api/admin/users?days=" + state.days + "&sort=" + u.sort + "&page=" + u.page + (u.q ? "&q=" + encodeURIComponent(u.q) : ""));

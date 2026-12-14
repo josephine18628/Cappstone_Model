@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" data-system="loopo">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Form builder | Kowari</title>
+  <link rel="shortcut icon" type="image/svg+xml" href="/assets/images/logos/favicon.svg">
+  <link rel="stylesheet" href="/app/loopo.css?v=1be58adg84y">
+  <link rel="stylesheet" href="/app/app.css?v=1be58adg84y">
+</head>
+<body>
+  <div class="app loading" data-page="admin" data-title="Forms">
+    <div class="main">
+      <main class="canvas fb">
+        <div class="fb-bar">
+          <a class="btn btn-ghost btn-sm" href="/admin#forms"><svg class="i"><use href="#i-left"/></svg>Forms</a>
+          <span class="pill muted" data-status>Draft</span>
+          <span class="fb-saved muted small" data-saved aria-live="polite"></span>
+          <span class="spacer"></span>
+          <div class="range fb-modes" role="tablist" aria-label="Builder view">
+            <button type="button" role="tab" data-mode="edit" class="on" aria-selected="true">Edit</button>
+            <button type="button" role="tab" data-mode="preview" aria-selected="false">Preview</button>
+            <button type="button" role="tab" data-mode="results" aria-selected="false">Results</button>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" data-publish>Publish</button>
+        </div>
+        <div id="fb-view"><p class="muted loading-line">Loading…</p></div>
+      </main>
+    </div>
+  </div>
+  <script src="/app/shell.js?v=1be58adg84y"></script>
+  <script src="/app/form-render.js?v=1be58adg84y"></script>
+  <script src="/app/form-builder.js?v=1be58adg84y"></script>
+</body>
+</html>
