@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { coachTurn, cleanReplies, cleanActions } from "../lib/ideas/coach.js";
+import { coachTurn, cleanReplies, cleanActions, sameReply } from "../lib/ideas/coach.js";
 import { coachSystem } from "../lib/ideas/prompts.js";
 import { briefFromProfile, cleanCoverage } from "../lib/ideas/brief.js";
 import { fakeAi } from "./helpers/fake-ai.js";
@@ -57,4 +57,24 @@ test("coachSystem bans generic questions and describes all tracks when none chos
 test("cleanReplies and cleanActions sanitise model output", () => {
   assert.deepEqual(cleanReplies(['"Quoted"', "1) Numbered", "", null, "Quoted"]), ["Quoted", "Numbered"]);
   assert.deepEqual(cleanActions([{ type: "new_search" }, { type: "new_search" }], new Set()), [{ type: "new_search" }]);
+});
+
+test("a coach that repeats its last message is asked again, so the student's answer gets a response", async () => {
+  const previous = "I love that you're connecting your skills and your aunt's reality. What's the minimum feature set she needs?";
+  const messages = [
+    { id: 1, role: "assistant", content: previous },
+    { id: 2, role: "user", content: "Matching MoMo payment SMS to customers, and who owes her at the end of the day." },
+  ];
+  let calls = 0;
+  const ai = fakeAi({ coach: (o) => {
+    calls++;
+    if (calls === 1) return { reply: previous.replace("I love", "I love,"), brief: {}, coverage: {}, ready: false };
+    assert.match(o.messages.at(-1).content, /repeated your previous message/);
+    return { reply: "Matching SMS to customers is a sharp first feature. How does she record credit today?", brief: {}, coverage: {}, ready: false };
+  } });
+  const turn = await coachTurn({}, ai, { chat: chat(), profile, messages });
+  assert.equal(calls, 2);
+  assert.match(turn.reply, /How does she record credit today/);
+  assert.ok(sameReply("Hello there, how are you?", "hello there how are you"));
+  assert.ok(!sameReply("Hello there, how are you?", "What does she sell at Makola?"));
 });
