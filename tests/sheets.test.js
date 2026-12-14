@@ -363,3 +363,18 @@ test("newer Excel functions get the prefixes .xlsx files need", () => {
   assert.equal(excelFormula('IFERROR(XLOOKUP("SORT(",A1:A3,B1:B3),SORT(B1:B3))+STDEV.S(B1:B3)+SUM(1)'), 'IFERROR(_xlfn.XLOOKUP("SORT(",A1:A3,B1:B3),_xlfn._xlws.SORT(B1:B3))+_xlfn.STDEV.S(B1:B3)+SUM(1)');
   assert.equal(excelFormula("FILTER(A:A,B:B>1)"), "_xlfn._xlws.FILTER(A:A,B:B>1)");
 });
+
+test("the server's bundled engine (lib/sheets/server.js) is up to date with the engine", async () => {
+  const server = await import("../lib/sheets/server.js");
+  for (const id of Object.keys(SHEET_TEMPLATES)) {
+    const sheets = templateSheets(id).map((s, i) => ({ id: "s" + i, ...s }));
+    const a = evaluateWorkbook({ sheets }), b = server.evaluateWorkbook({ sheets });
+    for (const s of sheets) for (const k of Object.keys(s.cells || {})) {
+      const [r, c] = k.split(":").map(Number);
+      assert.deepEqual(b.value(s.id, r, c), a.value(s.id, r, c), `${id} ${k}: run npm run build:sheets`);
+    }
+  }
+  const { at } = book({ S: { A1: "apple", A2: "Banana", B1: '=XMATCH("banana",A1:A2)', B2: "=D1", D1: "=1/0" } });
+  const b = server.evaluateWorkbook({ sheets: [{ id: "s0", name: "S", cells: { "0:0": "apple", "1:0": "Banana", "0:1": '=XMATCH("banana",A1:A2)', "1:1": "=D1", "0:3": "=1/0" } }] });
+  assert.deepEqual([b.value("s0", 0, 1), b.value("s0", 1, 1)], [at("B1"), at("B2")]);
+});

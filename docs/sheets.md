@@ -39,6 +39,7 @@ Edits go through the document's live room, so they appear immediately for anyone
 - `lib/sheets/refs.js` (moving and rewriting references), `values.js` (typed entries and number formats, via SSF), `address.js`, `fill.js`, `rules.js`, `clipboard.js`, `functions-help.js`, `templates.js`.
 - `editor/sheet-grid.js`: the grid drawn on a canvas, so a sheet with 100,000 rows scrolls smoothly; `editor/sheet.js` the editor; `editor/sheet-charts.js` charts (Chart.js, loaded on first use); `editor/sheet-io.js` Excel/CSV (ExcelJS, loaded on first use). Built with `npm run build` in `editor/`.
 - `collab/sheets.js`: spreadsheet edits for agents inside the collaboration Durable Object. Agents' reads are calculated on the server with the same engine.
+- `lib/sheets/server.js`: the engine bundled with its npm packages for Pages Functions (agents, Status). The Pages project has no build step, so Functions can't load packages from `node_modules`: after changing the engine, run `npm run build:sheets` and commit the result (a test fails if it's out of date).
 - Limits: 100,000 rows × 702 columns (ZZ) per sheet; agents write up to 20,000 cells per call; imports up to 500,000 cells.
 
 Tests: `tests/sheets.test.js` (addresses, reference rewriting, typed entries and formats, the engine, spilling, recalculation, the shared model with two editors, templates, and the agent tools end to end).

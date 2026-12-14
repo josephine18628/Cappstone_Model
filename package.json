@@ -18,7 +18,8 @@
   },
   "scripts": {
     "stamp": "node scripts/stamp-assets.mjs",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "build:sheets": "editor/node_modules/.bin/esbuild lib/sheets/server-entry.js --bundle --format=esm --platform=neutral --main-fields=module,main --minify --legal-comments=none --banner:js='// Built from lib/sheets/server-entry.js by `npm run build:sheets`. Do not edit.' --outfile=lib/sheets/server.js"
   },
   "type": "module"
 }
