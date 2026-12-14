@@ -23,7 +23,7 @@
     if (!a.connected) {
       root.replaceChildren(
         el("p", { class: "muted", text: "Connect GitHub to create a repository for a project, read its code and commit changes from Kowari (Code tab), and let your agents do the same." }),
-        el("div", { class: "card-actions" }, [el("a", { class: "btn btn-primary btn-sm", href: "/api/github/connect?return=" + encodeURIComponent("/settings#github"), html: K.icon("link") + "Connect GitHub" })]),
+        el("div", { class: "card-actions" }, [el("a", { class: "btn btn-primary btn-sm", href: "/api/github/connect?return=" + encodeURIComponent("/settings#github"), html: K.brand("github") + "Connect GitHub" })]),
       );
       return;
     }
@@ -41,7 +41,7 @@
       ].filter(Boolean)),
       a.problem ? el("p", { class: "notice warn", text: a.problem }) : null,
       a.installed === false
-        ? el("p", { class: "notice warn" }, ["Kowari isn't installed on your GitHub account yet, so it can't reach any repositories. ", el("a", { href: a.installUrl, target: "_blank", rel: "noopener noreferrer", text: "Install Kowari on GitHub" }), "."])
+        ? el("p", { class: "notice warn" }, ["Kowari isn't installed on your GitHub account yet, so it can't reach any repositories. ", el("a", { class: "brand-link", href: a.installUrl, target: "_blank", rel: "noopener noreferrer", html: K.brand("github") + "Install Kowari on GitHub" }), "."])
         : el("p", { class: "muted small" }, [
           "Kowari can use the repositories you chose on " + (a.installations || []).map(function (i) { return i.account; }).join(", ") + ". ",
           el("a", { href: a.installUrl, target: "_blank", rel: "noopener noreferrer", text: "Change which repositories" }), ".",

@@ -4,7 +4,7 @@
 (function () {
   var K = window.Kowari;
   var el = K.el;
-  var BUNDLE = "/app/editor/notes.js?v=54880234vh3";
+  var BUNDLE = "/app/editor/notes.js?v=17e2ce1qmyo";
   var KINDS = {
     text: { label: "Note", icon: "note", blurb: "Type meeting notes, plans and to-dos" },
     board: { label: "Whiteboard", icon: "board", blurb: "Sketch diagrams and ideas together" },

@@ -15,6 +15,7 @@
   var ACTIONS = [
     ["Find a project idea", "Talk to the Idea Coach", "/ideas", "bulb", "I"],
     ["New document", "Blank, Ashesi report or proposal", "/documents", "doc", "D"],
+    ["New spreadsheet", "Formulas, charts, Excel and CSV", "/documents", "rows", ""],
     ["New diagram", "Flowcharts, ER, sequence and more", "/resources", "shapes", ""],
     ["Upload a PDF or Word file", "Open it in the viewer", "/documents", "upload", ""],
     ["Invite a teammate", "Work on projects together", "/team", "users", ""],

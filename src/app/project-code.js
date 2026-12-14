@@ -24,7 +24,7 @@
   function paint() {
     var i = S.info;
     if (!i.available) {
-      S.root.replaceChildren(card([el("div", { class: "code-hero" }, [el("span", { class: "code-hero-icon", html: K.icon("code") }), el("div", {}, [el("h2", { text: "GitHub isn't set up on Kowari yet" }), el("p", { class: "muted", text: "Once your admin connects the Kowari GitHub App, projects can create and work in a GitHub repository here." })])])]));
+      S.root.replaceChildren(card([el("div", { class: "code-hero" }, [el("span", { class: "code-hero-icon", html: K.brand("github", 26) }), el("div", {}, [el("h2", { text: "GitHub isn't set up on Kowari yet" }), el("p", { class: "muted", text: "Once your admin connects the Kowari GitHub App, projects can create and work in a GitHub repository here." })])])]));
       return;
     }
     if (!i.repo) return S.root.replaceChildren(setup());
@@ -34,11 +34,11 @@
   // ---------- no repository yet ----------
   function connectBlock(text) {
     return el("div", { class: "code-hero" }, [
-      el("span", { class: "code-hero-icon", html: K.icon("code") }),
+      el("span", { class: "code-hero-icon", html: K.brand("github", 26) }),
       el("div", {}, [
         el("h2", { text: "Connect GitHub" }),
         el("p", { class: "muted", text: text }),
-        el("div", { class: "card-actions" }, [el("a", { class: "btn btn-primary", href: connectUrl(), html: K.icon("link") + "Connect GitHub" })]),
+        el("div", { class: "card-actions" }, [el("a", { class: "btn btn-primary", href: connectUrl(), html: K.brand("github") + "Connect GitHub" })]),
         el("p", { class: "muted small", text: "You'll sign in on GitHub and choose which repositories Kowari may use. Kowari acts as you, only in those repositories, and you can disconnect any time in Settings." }),
       ]),
     ]);
@@ -47,7 +47,7 @@
   function setup() {
     var i = S.info;
     if (!i.you.canManage) {
-      return card([el("div", { class: "code-hero" }, [el("span", { class: "code-hero-icon", html: K.icon("code") }), el("div", {}, [el("h2", { text: "No repository yet" }), el("p", { class: "muted", text: "The project's owner can create a GitHub repository for it, or link one they already have. It will show up here for everyone on the project." })])])]);
+      return card([el("div", { class: "code-hero" }, [el("span", { class: "code-hero-icon", html: K.brand("github", 26) }), el("div", {}, [el("h2", { text: "No repository yet" }), el("p", { class: "muted", text: "The project's owner can create a GitHub repository for it, or link one they already have. It will show up here for everyone on the project." })])])]);
     }
     if (!i.you.connected) return card([connectBlock("Create a GitHub repository for this project, or link one you already have. Your team can then read the code and commit to it from Kowari.")]);
     var installed = S.account && S.account.installed;
@@ -101,7 +101,7 @@
     }).catch(function (err) { picker.replaceChildren(el("p", { class: "muted small", text: err.message })); });
 
     return card([
-      el("div", { class: "code-hero" }, [el("span", { class: "code-hero-icon", html: K.icon("code") }), el("div", {}, [el("h2", { text: "Add a repository to this project" }), el("p", { class: "muted", text: "Connected as " + (i.you.login || "you") + " on GitHub." })])]),
+      el("div", { class: "code-hero" }, [el("span", { class: "code-hero-icon", html: K.brand("github", 26) }), el("div", {}, [el("h2", { text: "Add a repository to this project" }), el("p", { class: "muted", text: "Connected as " + (i.you.login || "you") + " on GitHub." })])]),
       installed === false ? el("div", { class: "notice warn" }, ["Kowari isn't installed on your GitHub account yet, so it can't reach your repositories. ", el("a", { href: i.installUrl, target: "_blank", rel: "noopener noreferrer", text: "Install Kowari on GitHub" }), ", then come back and refresh."]) : null,
       el("div", { class: "code-setup" }, [createForm, linkBlock]),
     ]);
@@ -113,7 +113,7 @@
     var r = i.repo;
     S.ref = S.ref || r.defaultBranch;
     var head = el("div", { class: "code-head" }, [
-      el("span", { class: "code-head-icon", html: K.icon("code") }),
+      el("span", { class: "code-head-icon", html: K.brand("github", 22) }),
       el("div", { class: "code-head-text" }, [
         el("a", { class: "code-repo-link", href: r.url, target: "_blank", rel: "noopener noreferrer", text: r.fullName }),
         el("span", { class: "muted small" }, [r.private ? "Private" : "Public", " · ", i.you.connected ? "You're connected as " + i.you.login : "You're not connected to GitHub"]),
@@ -121,7 +121,7 @@
       el("span", { class: "spacer" }),
       branchPicker(),
       i.you.canWrite ? el("button", { type: "button", class: "btn btn-ghost btn-sm", html: K.icon("plus") + "New file", onclick: function () { S.mode = "new"; S.file = null; drawMain(); } }) : null,
-      el("a", { class: "btn btn-ghost btn-sm", href: r.url, target: "_blank", rel: "noopener noreferrer", html: K.icon("link") + "Open on GitHub" }),
+      el("a", { class: "btn btn-ghost btn-sm", href: r.url, target: "_blank", rel: "noopener noreferrer", html: K.brand("github") + "Open on GitHub" }),
       i.you.canManage ? el("button", { type: "button", class: "icon-btn", title: "Unlink the repository", "aria-label": "Unlink the repository", html: K.icon("x"), onclick: unlink }) : null,
     ].filter(Boolean));
     var notices = [];
@@ -227,7 +227,7 @@
         el("span", { class: "muted small", text: f.content === null ? fmtSize(f.size) : lines.length + " lines · " + fmtSize(f.size) }),
         el("span", { class: "spacer" }),
         el("button", { type: "button", class: "btn btn-ghost btn-sm", html: K.icon("left") + "Back", onclick: function () { S.file = null; S.mode = "browse"; S.path = dir; drawMain(); } }),
-        f.url ? el("a", { class: "btn btn-ghost btn-sm", href: f.url, target: "_blank", rel: "noopener noreferrer", html: K.icon("link") + "On GitHub" }) : null,
+        f.url ? el("a", { class: "btn btn-ghost btn-sm", href: f.url, target: "_blank", rel: "noopener noreferrer", html: K.brand("github") + "On GitHub" }) : null,
         S.info.you.canWrite && f.content !== null ? el("button", { type: "button", class: "btn btn-primary btn-sm", html: K.icon("edit") + "Edit", onclick: function () { S.mode = "edit"; drawMain(); } }) : null,
       ].filter(Boolean)),
       f.content === null

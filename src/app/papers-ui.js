@@ -69,12 +69,23 @@
     });
   }
 
+  // A source badge, with the source's logo when it has one (Hugging Face, Kaggle, GitHub)
+  var SOURCE_LOGOS = { huggingface: 1, kaggle: 1, github: 1 };
+  function srcBadge(label, cls) {
+    var key = window.KowariBrands && window.KowariBrands.which(label);
+    var logo = key && SOURCE_LOGOS[key] ? K.brand(key, 12) : "";
+    var b = el("span", { class: "src-badge" + (cls ? " " + cls : "") + (logo ? " has-logo" : "") });
+    b.innerHTML = logo;
+    b.append(document.createTextNode(label));
+    return b;
+  }
+
   function paperCard(paper, options) {
     options = options || {};
     var saved = options.saved || false;
-    var badges = (paper.sourceLabels || []).map(function (s) { return el("span", { class: "src-badge", text: s }); });
+    var badges = (paper.sourceLabels || []).map(function (s) { return srcBadge(s); });
     if (paper.isOpenAccess) badges.unshift(el("span", { class: "src-badge oa", text: "Open access" }));
-    if (paper.hf && paper.hf.upvotes) badges.push(el("span", { class: "src-badge hf", text: "▲ " + paper.hf.upvotes }));
+    if (paper.hf && paper.hf.upvotes) badges.push(srcBadge("▲ " + paper.hf.upvotes + " on Hugging Face", "hf"));
 
     var actions = [saveButton(paper, saved), collectButton(paper)];
     if (options.extraActions) actions = actions.concat(options.extraActions);
@@ -111,7 +122,7 @@
 
   function datasetCard(d, options) {
     options = options || {};
-    var badges = [el("span", { class: "src-badge ds", text: d.sourceLabel || d.source })];
+    var badges = [srcBadge(d.sourceLabel || d.source, "ds")];
     if (d.license) badges.push(el("span", { class: "src-badge", text: d.license }));
     if (d.unit) badges.push(el("span", { class: "src-badge", text: d.unit }));
     var actions = [saveButton(d, options.saved || false), collectButton(d)];

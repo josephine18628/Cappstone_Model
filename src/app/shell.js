@@ -423,6 +423,8 @@
   userPromise.then(function (u) { featureCache = (u && u.features) || {}; });
   function can(feature) { return !featureCache || featureCache[feature] !== false; }
 
-  window.Kowari = { api: api, toast: toast, el: el, icon: icon, fileIcon: fileIcon, user: userPromise, avatarUrl: avatarUrl, avatarEl: avatarEl, can: can, theme: { get: themePref, set: setTheme, isDark: isDark } };
+  // A service's logo (GitHub, Hugging Face, Claude…) as HTML, from brands.js; "" when there's none
+  function brand(key, size) { return window.KowariBrands ? window.KowariBrands.html(key, size) : ""; }
+  window.Kowari = { api: api, toast: toast, el: el, icon: icon, brand: brand, fileIcon: fileIcon, user: userPromise, avatarUrl: avatarUrl, avatarEl: avatarEl, can: can, theme: { get: themePref, set: setTheme, isDark: isDark } };
   mount();
 })();

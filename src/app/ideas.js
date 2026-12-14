@@ -106,7 +106,7 @@
     var work = (idea.prior_work || []).filter(function (w) { return w.url; });
     if (!work.length) return null;
     return el("section", { class: "idea-section" }, [
-      el("h4", { text: "Built before on GitHub" }),
+      el("h4", { class: "brand-title" }, [el("span", { html: K.brand("github", 16) }), "Built before on GitHub"]),
       el("p", { class: "muted small", text: "Projects close to this idea. Look at what they do, how far they got, and what your project adds." }),
       el("ul", { class: "repo-list" }, work.map(function (w) {
         var updated = w.pushedAt ? new Date(w.pushedAt).getFullYear() : null;
@@ -595,7 +595,9 @@
       activityEl.className = "activity shimmer a-" + kind;
     }
     function addLog(text, icon) {
-      logEl.append(el("li", { class: "log-" + (icon || "") , text: text }));
+      // Steps that check GitHub carry its logo
+      var gh = icon === "github" || (icon === "code" && /github/i.test(text));
+      logEl.append(gh ? el("li", { class: "log-brand" }, [el("span", { html: K.brand("github", 13) }), text]) : el("li", { class: "log-" + (icon || ""), text: text }));
       while (logEl.children.length > 7) logEl.firstChild.remove();
       thread.scrollTop = thread.scrollHeight;
     }

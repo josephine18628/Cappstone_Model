@@ -221,12 +221,17 @@
     var saveBtn = K.papers.saveButton(d, data.saved);
     document.addEventListener("kowari:library-changed", function () { K.papers.setSaveButton(saveBtn, true); });
 
-    var badges = [el("span", { class: "src-badge ds", text: d.sourceLabel })];
+    var brandKey = window.KowariBrands && window.KowariBrands.which(d.sourceLabel);
+    var mark = brandKey && ["huggingface", "kaggle", "github"].indexOf(brandKey) > -1 ? K.brand(brandKey, 12) : "";
+    var srcBadgeEl = el("span", { class: "src-badge ds" + (mark ? " has-logo" : "") });
+    srcBadgeEl.innerHTML = mark;
+    srcBadgeEl.append(document.createTextNode(d.sourceLabel));
+    var badges = [srcBadgeEl];
     if (d.license) badges.push(el("span", { class: "src-badge", text: d.license }));
     (d.formats || []).forEach(function (f) { badges.push(el("span", { class: "src-badge", text: f })); });
 
     var actions = [
-      el("a", { class: "btn btn-accent btn-sm", href: d.url, target: "_blank", rel: "noopener noreferrer", html: icon("link") + "Open on " + d.sourceLabel }),
+      el("a", { class: "btn btn-accent btn-sm", href: d.url, target: "_blank", rel: "noopener noreferrer", html: (mark ? K.brand(brandKey) : icon("link")) + "Open on " + d.sourceLabel }),
       d.sourcePage ? el("a", { class: "btn btn-ghost btn-sm", href: d.sourcePage, target: "_blank", rel: "noopener noreferrer", html: icon("link") + "Agency page" }) : null,
       d.links && d.links.csv ? el("a", { class: "btn btn-ghost btn-sm", href: d.links.csv, target: "_blank", rel: "noopener noreferrer", html: icon("download") + "CSV" }) : null,
       K.can("sheets") && d.links && (data.sheetFiles || []).some(function (f) { return f.url === d.links.csv || f.url === d.links.excel; }) ? sheetButton(d, (data.sheetFiles || []).filter(function (f) { return f.url === d.links.csv; })[0] || (data.sheetFiles || [])[0]) : null,

@@ -2,6 +2,11 @@
 // drill-down, research runs and school moderation. Data from /api/admin/*; charts are plain SVG.
 (function () {
   var K = window.Kowari;
+  // The logo of the service a status check is about (GitHub, Hugging Face, Kaggle, OpenAI…), or nothing
+  function statusMark(name, size) {
+    var key = window.KowariBrands && window.KowariBrands.which(name);
+    return key && ["github", "huggingface", "kaggle", "openai", "gemini", "claude"].indexOf(key) > -1 ? K.brand(key, size) : "";
+  }
   var el = K.el;
   var view = document.getElementById("admin-view");
   var state = { tab: "overview", days: 30, overview: null, users: { q: "", sort: "recent", page: 0 } };
@@ -398,14 +403,14 @@
       pane.replaceChildren.apply(pane, [head].concat(groups.map(function (g) {
         var bad = g.items.filter(function (c) { return c.state === "fail"; }).length;
         return el("section", { class: "card status-group" }, [
-          el("div", { class: "status-group-head" }, [el("h3", { text: g.name }), el("span", { class: "muted small", text: bad ? bad + " not working" : g.items.length + " checked" })]),
+          el("div", { class: "status-group-head" }, [el("h3", { class: "brand-title", html: statusMark(g.name, 16) }, [g.name]), el("span", { class: "muted small", text: bad ? bad + " not working" : g.items.length + " checked" })]),
           el("ul", { class: "status-list" }, g.items.map(function (c) {
             var again = el("button", { type: "button", class: "icon-btn", "aria-label": "Check " + c.name + " again", title: "Check again", html: K.icon("arrow") });
             again.addEventListener("click", function () { recheck(c.id, again); });
             return el("li", { class: "status-row s-" + c.state }, [
               el("span", { class: "status-dot", "aria-hidden": "true" }),
               el("div", { class: "status-text" }, [
-                el("b", { text: c.name }),
+                el("b", { class: "brand-title", html: statusMark(c.name, 14) }, [c.name]),
                 el("span", { class: "muted small", text: c.detail }),
               ]),
               el("span", { class: "status-state", text: STATE[c.state] + (c.optional && c.state === "off" ? " (optional)" : "") }),

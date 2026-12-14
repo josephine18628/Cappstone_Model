@@ -23,6 +23,11 @@
     SOURCES.forEach(function (s) {
       var on = selected.has(s[0]);
       var chip = el("button", { type: "button", class: "chip" + (on ? " on" : ""), text: s[1], "aria-pressed": String(on) });
+      // Sources with a logo show it (Hugging Face, Kaggle)
+
+      var chipMark = window.KowariBrands && window.KowariBrands.which(s[1]);
+
+      if (chipMark && ["huggingface", "kaggle", "github"].indexOf(chipMark) > -1) { chip.classList.add("has-logo"); chip.insertAdjacentHTML("afterbegin", K.brand(chipMark, 13)); }
       chip.addEventListener("click", function () {
         if (on) selected.delete(s[0]); else selected.add(s[0]);
         renderChips();

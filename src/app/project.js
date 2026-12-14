@@ -16,7 +16,7 @@
   STATUS.forEach(function (s) { STATUS_LABEL[s.id] = s.label; });
   var PRIORITY = { none: "No priority", low: "Low", medium: "Medium", high: "High", urgent: "Urgent" };
   // [id, label, icon, feature]: tabs for features switched off on this account are hidden
-  var ALL_TABS = [["overview", "Overview", "grid"], ["board", "Board", "kanban", "tasks"], ["list", "List", "rows", "tasks"], ["timeline", "Timeline", "gantt", "tasks"], ["calendar", "Calendar", "cal", "tasks"], ["messages", "Messages", "chat", "messages"], ["notes", "Notes", "note", "notes"], ["code", "Code", "code", "github"], ["workspace", "Docs & research", "doc"]];
+  var ALL_TABS = [["overview", "Overview", "grid"], ["board", "Board", "kanban", "tasks"], ["list", "List", "rows", "tasks"], ["timeline", "Timeline", "gantt", "tasks"], ["calendar", "Calendar", "cal", "tasks"], ["messages", "Messages", "chat", "messages"], ["notes", "Notes", "note", "notes"], ["code", "Code", "brand:github", "github"], ["workspace", "Docs & research", "doc"]];
   var TABS = ALL_TABS;
   function hashTab() { return location.hash.slice(1).split("/")[0]; }
 
@@ -191,7 +191,7 @@
   function toolbar() {
     var tabs = el("div", { class: "range pw-tabs", role: "tablist", "aria-label": "Project views" }, TABS.map(function (t) {
       var b = el("button", { type: "button", role: "tab", "aria-selected": String(state.tab === t[0]), class: state.tab === t[0] ? "on" : "" }, [
-        el("span", { html: K.icon(t[2]) }), el("span", { text: t[1] }),
+        el("span", { html: t[2].indexOf("brand:") === 0 ? K.brand(t[2].slice(6)) : K.icon(t[2]) }), el("span", { text: t[1] }),
         t[0] === "messages" && state.unread && state.tab !== "messages" ? el("span", { class: "tab-badge" + (state.mentions ? " mention" : ""), text: state.mentions ? "@" + state.mentions : String(state.unread), title: state.unread + " unread" + (state.mentions ? ", " + state.mentions + " mentioning you" : "") }) : null,
       ]);
       b.addEventListener("click", function () { setTab(t[0]); });

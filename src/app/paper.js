@@ -22,8 +22,10 @@ function section(title, children, extraClass) {
   return el("section", { class: "paper-section" + (extraClass ? " " + extraClass : "") }, [el("h2", { text: title }), ...children]);
 }
 
+// iconName "brand:github" shows that service's logo instead of an icon
 function sideCard(title, iconName, children) {
-  return el("section", { class: "side-card" }, [el("h3", { html: icon(iconName) }, [title]), ...children]);
+  const mark = iconName.startsWith("brand:") ? K.brand(iconName.slice(6), 16) : icon(iconName);
+  return el("section", { class: "side-card" }, [el("h3", { html: mark }, [title]), ...children]);
 }
 
 function externalLink(href, text, className) {
@@ -160,7 +162,7 @@ function render(data) {
   // Sidebar
   const cards = [];
   if (paper.hf && (paper.hf.githubRepo || paper.hf.projectPage)) {
-    cards.push(sideCard("Code", "code", [
+    cards.push(sideCard("Code", paper.hf.githubRepo ? "brand:github" : "code", [
       paper.hf.githubRepo ? el("a", { class: "side-row", href: paper.hf.githubRepo, target: "_blank", rel: "noopener noreferrer" }, [paper.hf.githubRepo.replace("https://github.com/", ""), paper.hf.githubStars != null ? el("span", { class: "muted", text: `★ ${paper.hf.githubStars.toLocaleString()}` }) : null]) : null,
       paper.hf.projectPage ? externalLink(paper.hf.projectPage, "Project page", "side-row") : null,
     ]));
@@ -174,7 +176,7 @@ function render(data) {
         ? el("a", { class: "hf-link", href: K.papers.datasetUrl(`huggingface:${r.id}`), text: r.id })
         : externalLink(`https://huggingface.co/${kind}${r.id}`, r.id, "hf-link")),
     ]);
-    cards.push(sideCard("Hugging Face", "hf", [
+    cards.push(sideCard("Hugging Face", "brand:huggingface", [
       group("Models", "", paper.hf.models, counts.models),
       group("Datasets", "datasets/", paper.hf.datasets, counts.datasets),
       group("Spaces", "spaces/", paper.hf.spaces, counts.spaces),

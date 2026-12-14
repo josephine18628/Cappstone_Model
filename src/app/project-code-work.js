@@ -40,7 +40,7 @@
           el("b", { text: d.total ? d.total.toLocaleString() + " runs" : "No CI runs yet" }),
           el("span", { class: "spacer" }),
           canWrite && d.workflows.some(function (w) { return w.state === "active"; }) ? runWorkflowButton(o, d.workflows, load) : null,
-          el("a", { class: "btn btn-ghost btn-sm", href: d.codespace, target: "_blank", rel: "noopener noreferrer", title: "Open the repository in a GitHub Codespace (GitHub asks you to confirm; it uses your Codespaces hours)", html: K.icon("code") + "Codespace" }),
+          el("a", { class: "btn btn-ghost btn-sm", href: d.codespace, target: "_blank", rel: "noopener noreferrer", title: "Open the repository in a GitHub Codespace (GitHub asks you to confirm; it uses your Codespaces hours)", html: K.brand("github") + "Codespace" }),
           el("button", { type: "button", class: "icon-btn", title: "Refresh", "aria-label": "Refresh", html: K.icon("undo"), onclick: load }),
         ]);
         var rows = d.runs.map(function (r) {
@@ -85,7 +85,7 @@
           acts.push(el("button", { type: "button", class: "btn btn-ghost btn-sm", text: "Re-run all", onclick: function (e) { busy(e.currentTarget, function () { return post(o, { action: "rerun_all", run: r.id }).then(function () { K.toast("Re-running."); setTimeout(reload, 2000); }).catch(function (x) { K.toast(x.message); }); }); } }));
         }
       }
-      acts.push(el("a", { class: "btn btn-ghost btn-sm", href: r.url, target: "_blank", rel: "noopener noreferrer", html: K.icon("link") + "On GitHub" }));
+      acts.push(el("a", { class: "btn btn-ghost btn-sm", href: r.url, target: "_blank", rel: "noopener noreferrer", html: K.brand("github") + "On GitHub" }));
       box.replaceChildren(el("div", { class: "cw-run" }, [
         el("div", { class: "cw-bar" }, [state(r.status, r.conclusion), el("b", { text: r.title || r.name }), el("span", { class: "spacer" })].concat(acts)),
         el("p", { class: "muted small", text: r.name + " #" + r.number + (r.attempt > 1 ? " (attempt " + r.attempt + ")" : "") + " · " + r.event + " on " + r.branch + " · " + r.sha }),
@@ -149,7 +149,7 @@
   function openIssue(o, n, box, reload) {
     box.replaceChildren(el("p", { class: "muted", text: "Loading issue #" + n + "…" }));
     get(o, "kind=issue&number=" + n).then(function (i) {
-      var acts = [el("a", { class: "btn btn-ghost btn-sm", href: i.url, target: "_blank", rel: "noopener noreferrer", html: K.icon("link") + "On GitHub" })];
+      var acts = [el("a", { class: "btn btn-ghost btn-sm", href: i.url, target: "_blank", rel: "noopener noreferrer", html: K.brand("github") + "On GitHub" })];
       if (o.info.you.canWrite) {
         var open = i.state === "open";
         acts.unshift(el("button", { type: "button", class: "btn btn-ghost btn-sm", text: open ? "Close issue" : "Reopen", onclick: function (e) {
@@ -221,7 +221,7 @@
   function openPull(o, n, box, reload) {
     box.replaceChildren(el("p", { class: "muted", text: "Loading #" + n + "…" }));
     get(o, "kind=pull&number=" + n).then(function (p) {
-      var acts = [el("a", { class: "btn btn-ghost btn-sm", href: p.url, target: "_blank", rel: "noopener noreferrer", html: K.icon("link") + "On GitHub" })];
+      var acts = [el("a", { class: "btn btn-ghost btn-sm", href: p.url, target: "_blank", rel: "noopener noreferrer", html: K.brand("github") + "On GitHub" })];
       if (o.info.you.canWrite && p.state === "open") {
         var method = el("select", { class: "pw-filter", "aria-label": "How to merge" }, [el("option", { value: "squash", text: "Squash and merge" }), el("option", { value: "merge", text: "Merge commit" }), el("option", { value: "rebase", text: "Rebase and merge" })]);
         var merge = el("button", { type: "button", class: "btn btn-primary btn-sm", text: "Merge", disabled: p.mergeable === false || p.draft ? true : null });
