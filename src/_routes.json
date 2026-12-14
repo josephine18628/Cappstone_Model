@@ -41,7 +41,11 @@
     "/resources",
     "/resources.html",
     "/diagram",
-    "/diagram.html"
+    "/diagram.html",
+    "/ideas",
+    "/ideas.html",
+    "/project",
+    "/project.html"
   ],
   "exclude": []
 }

@@ -25,7 +25,7 @@ export async function onRequestGet({ env, data }) {
 export async function onRequestPost({ request, env, data }) {
   const body = (await readJson(request)) || {};
   const template = TEMPLATES.includes(body.template) ? body.template : "blank";
-  const title = cleanText(body.title, 200) || (template === "ashesi" ? "Applied Project Report" : "Untitled");
+  const title = cleanText(body.title, 200) || (template === "ashesi" ? "Applied Project Report" : template === "proposal" ? "Capstone Proposal" : "Untitled");
   let projectId = null;
   if (body.projectId) {
     const access = await visibleProject(env, body.projectId, data.user);

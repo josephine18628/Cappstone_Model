@@ -22,7 +22,7 @@ import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import * as Y from "yjs";
 import YProvider from "y-partyserver/provider";
-import { ASHESI_TEMPLATE } from "./templates.js";
+import { ASHESI_TEMPLATE, PROPOSAL_TEMPLATE } from "./templates.js";
 
 export { Y };
 
@@ -440,7 +440,7 @@ function SlashMenu(onImage) {
 const COLORS = ["#4928fd", "#e5484d", "#18b170", "#d99a06", "#2a6fb8", "#ba81ee", "#f4889a", "#0f7d4f"];
 export const colorFor = (id) => COLORS[[...String(id)].reduce((n, c) => n + c.charCodeAt(0), 0) % COLORS.length];
 
-export function mountEditor({ element, docId, user, template, onStatus, onOutline, onPeers, onMeta, onImage, readOnly }) {
+export function mountEditor({ element, docId, user, template, seed, ownerName, onStatus, onOutline, onPeers, onMeta, onImage, readOnly }) {
   const ydoc = new Y.Doc();
   const meta = ydoc.getMap("meta");
   const provider = new YProvider(location.host, docId, ydoc, { prefix: `/api/documents/${encodeURIComponent(docId)}/live` });
@@ -504,11 +504,17 @@ export function mountEditor({ element, docId, user, template, onStatus, onOutlin
       ydoc.transact(() => {
         if (meta.get("initialized")) return;
         meta.set("initialized", true);
+        // The owner's name goes on the cover, whoever happens to open the document first
+        const author = ownerName || user.name;
         if (template === "ashesi") {
           meta.set("numbering", "chapters");
           meta.set("style", "ashesi");
           meta.set("cover", true);
-          editor.commands.setContent(ASHESI_TEMPLATE(user.name));
+          editor.commands.setContent(ASHESI_TEMPLATE(author, seed));
+        } else if (template === "proposal") {
+          meta.set("numbering", "chapters");
+          meta.set("cover", true);
+          editor.commands.setContent(PROPOSAL_TEMPLATE(author, seed));
         }
       });
     }
@@ -732,4 +738,4 @@ export function renderPrintHtml({ json, meta, outline }) {
   return section("cover", cover) + section("front", front) + section("main", main);
 }
 
-export { ASHESI_TEMPLATE };
+export { ASHESI_TEMPLATE, PROPOSAL_TEMPLATE };

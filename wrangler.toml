@@ -27,3 +27,7 @@ script_name = "kowari-collab"
 [[r2_buckets]]
 binding = "FILES"
 bucket_name = "kowari-files"
+
+# Workers AI for the Idea Coach (open-weight models; see lib/ai.js)
+[ai]
+binding = "AI"

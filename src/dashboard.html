@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dashboard | Kowari</title>
   <link rel="shortcut icon" type="image/svg+xml" href="/assets/images/logos/favicon.svg">
-  <link rel="stylesheet" href="/app/loopo.css?v=173ab04shcu">
-  <link rel="stylesheet" href="/app/app.css?v=173ab04shcu">
+  <link rel="stylesheet" href="/app/loopo.css?v=24a8f3ce6ct">
+  <link rel="stylesheet" href="/app/app.css?v=24a8f3ce6ct">
 </head>
 <body>
   <div class="app loading" data-page="dashboard" data-title="Overview">
@@ -17,13 +17,13 @@
             <h1>Welcome, <span data-user="first">there</span></h1>
             <p>Here's where your capstone project stands.</p>
           </div>
-          <button class="btn btn-accent" type="button" disabled title="Coming soon"><svg class="i"><use href="#i-bulb"/></svg>Generate an idea</button>
+          <a class="btn btn-accent" href="/ideas"><svg class="i"><use href="#i-bulb"/></svg>Generate an idea</a>
         </div>
 
         <section class="kpis" aria-label="Project summary">
-          <div class="kpi"><div class="kpi-head"><svg class="i"><use href="#i-bulb"/></svg>Ideas saved</div><div class="kpi-body"><div class="kpi-value">0</div><div class="ticks" data-ticks="0" style="--c:var(--fu-accent)"></div><div class="kpi-note">Validated topics you've kept</div></div></div>
+          <a class="kpi kpi-link" href="/ideas"><div class="kpi-head"><svg class="i"><use href="#i-bulb"/></svg>Ideas saved</div><div class="kpi-body"><div class="kpi-value" data-kpi="ideas">0</div><div class="ticks" data-ticks="0" data-ticks-for="ideas" style="--c:var(--fu-accent)"></div><div class="kpi-note" data-kpi-note="ideas">Evidence-backed ideas you've kept</div></div></a>
           <a class="kpi kpi-link" href="/library"><div class="kpi-head"><svg class="i"><use href="#i-book"/></svg>Saved to library</div><div class="kpi-body"><div class="kpi-value" data-kpi="papers">0</div><div class="ticks" data-ticks="0" data-ticks-for="papers" style="--c:var(--fu-series-2)"></div><div class="kpi-note" data-kpi-note="papers">Papers and datasets for your project</div></div></a>
-          <div class="kpi"><div class="kpi-head"><svg class="i"><use href="#i-doc"/></svg>Documents</div><div class="kpi-body"><div class="kpi-value">0</div><div class="ticks" data-ticks="0" style="--c:var(--fu-positive)"></div><div class="kpi-note">Proposals, chapters and reports</div></div></div>
+          <a class="kpi kpi-link" href="/documents"><div class="kpi-head"><svg class="i"><use href="#i-doc"/></svg>Documents</div><div class="kpi-body"><div class="kpi-value" data-kpi="docs">0</div><div class="ticks" data-ticks="0" data-ticks-for="docs" style="--c:var(--fu-positive)"></div><div class="kpi-note">Proposals, chapters and reports</div></div></a>
           <a class="kpi kpi-link" href="/team"><div class="kpi-head"><svg class="i"><use href="#i-users"/></svg>Team members</div><div class="kpi-body"><div class="kpi-value" data-kpi="team">1</div><div class="ticks" data-ticks="8" data-ticks-for="team" style="--c:var(--fu-series-4)"></div><div class="kpi-note" data-kpi-note="team">Just you for now</div></div></a>
         </section>
 
@@ -36,9 +36,9 @@
             <div class="progress" aria-label="Setup progress"><span data-progress style="width:20%"></span></div>
             <div class="steps">
               <div class="step done"><span class="step-icon"><svg class="i"><use href="#i-check"/></svg></span><div class="step-text"><b>Create your account</b><span>You're in. Welcome to Kowari.</span></div><span class="pill ok">Done</span></div>
-              <div class="step"><span class="step-icon" style="background:var(--fu-accent-soft);color:var(--fu-accent-text)"><svg class="i"><use href="#i-bulb"/></svg></span><div class="step-text"><b>Generate your first idea</b><span>Get validated, original topics for your field.</span></div><span class="pill muted">Coming soon</span></div>
+              <div class="step" data-step="idea"><span class="step-icon" style="background:var(--fu-accent-soft);color:var(--fu-accent-text)"><svg class="i"><use href="#i-bulb"/></svg></span><div class="step-text"><b>Find your project idea</b><span>Talk to the Idea Coach; it reads the research and brings back 10 ideas.</span></div><a class="btn btn-ghost btn-sm" href="/ideas">Start</a></div>
               <div class="step" data-step="research"><span class="step-icon" style="background:var(--fu-tint-2);color:#2a6fb8"><svg class="i"><use href="#i-book"/></svg></span><div class="step-text"><b>Build your research library</b><span>Search arXiv, OpenAlex, Crossref and more, then save papers.</span></div><a class="btn btn-ghost btn-sm" href="/research">Start</a></div>
-              <div class="step"><span class="step-icon" style="background:var(--fu-positive-soft);color:var(--fu-positive-text)"><svg class="i"><use href="#i-doc"/></svg></span><div class="step-text"><b>Draft your proposal</b><span>Start from a template, formatted for you.</span></div><span class="pill muted">Coming soon</span></div>
+              <div class="step" data-step="proposal"><span class="step-icon" style="background:var(--fu-positive-soft);color:var(--fu-positive-text)"><svg class="i"><use href="#i-doc"/></svg></span><div class="step-text"><b>Draft your proposal</b><span>Start from a template, formatted for you.</span></div><a class="btn btn-ghost btn-sm" href="/documents">Start</a></div>
               <div class="step" data-step="team"><span class="step-icon" style="background:var(--fu-tint-4);color:var(--fu-warning-text)"><svg class="i"><use href="#i-users"/></svg></span><div class="step-text"><b>Invite your team and supervisor</b><span>Invite by email; add them to projects any time.</span></div><a class="btn btn-ghost btn-sm" href="/team">Invite</a></div>
             </div>
           </section>
@@ -56,8 +56,8 @@
       </main>
     </div>
   </div>
-  <script src="/app/shell.js?v=173ab04shcu"></script>
-  <script src="/app/papers-ui.js?v=173ab04shcu"></script>
-  <script src="/app/dashboard.js?v=173ab04shcu"></script>
+  <script src="/app/shell.js?v=24a8f3ce6ct"></script>
+  <script src="/app/papers-ui.js?v=24a8f3ce6ct"></script>
+  <script src="/app/dashboard.js?v=24a8f3ce6ct"></script>
 </body>
 </html>

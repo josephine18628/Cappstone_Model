@@ -1,7 +1,7 @@
 {
   "name": "kowari-editor",
   "private": true,
-  "description": "Bundles the document editor (Tiptap + Yjs) into src/app/editor.bundle.js",
+  "description": "Bundles the document editor (Tiptap + Yjs) into src/app/editor/",
   "scripts": {
     "build": "esbuild main.js --bundle --format=esm --splitting --minify --target=es2020 --outdir=../src/app/editor --entry-names=[name] --chunk-names=chunks/[name]-[hash]"
   },
@@ -28,5 +28,6 @@
   },
   "devDependencies": {
     "esbuild": "0.28.2"
-  }
+  },
+  "type": "module"
 }

@@ -40,7 +40,7 @@
     }
     list.append(el("h2", { class: "section-title", text: "Recent" }));
     data.documents.forEach(function (d) {
-      var meta = [d.template === "ashesi" ? "Ashesi template" : null, d.projectTitle ? "In " + d.projectTitle : "Private", d.role === "owner" ? null : "Owned by " + d.ownerName, "Edited " + when(d.updatedAt) + (d.lastEditedBy ? " by " + d.lastEditedBy : "")].filter(Boolean).join(" · ");
+      var meta = [d.template === "ashesi" ? "Ashesi template" : d.template === "proposal" ? "Proposal template" : null, d.projectTitle ? "In " + d.projectTitle : "Private", d.role === "owner" ? null : "Owned by " + d.ownerName, "Edited " + when(d.updatedAt) + (d.lastEditedBy ? " by " + d.lastEditedBy : "")].filter(Boolean).join(" · ");
       list.append(el("a", { class: "doc-row", href: "/doc?id=" + encodeURIComponent(d.id) }, [
         el("span", { class: "doc-icon", html: K.fileIcon("document") }),
         el("span", { class: "doc-text" }, [el("b", { text: d.title || "Untitled" }), el("span", { class: "muted", text: meta })]),

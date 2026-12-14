@@ -11,6 +11,7 @@ Live at **https://kowari.visiostudioworks.com**. It runs entirely on Cloudflare:
 | **Accounts** | Email and password sign-up and login, with Turnstile bot checks and rate limiting. Settings for name, email (confirmed by link) and password, plus DiceBear profile pictures. |
 | **Onboarding** | Asked once after sign-up: role, school, programme, level, graduation year, interests, capstone stage and goals. Students choose from 10,000+ universities or add a missing one, which then appears for everyone. |
 | **Research** | Paper search across arXiv, Crossref, OpenAlex, Europe PMC, Semantic Scholar, Hugging Face, CORE and Unpaywall. Abstracts, conclusions and "next steps" are pulled out of HTML, JATS, PDF, OCR and CORE text, and papers open in a reader with a section rail. |
+| **Ideas** | The Idea Coach interviews the student (confirming their onboarding profile, then sharp, specific questions), and a research agent built on Workers AI does the rest: it searches six scholarly sources, reads conclusions and future work, finds gaps and checks they're still open. It brings back 10 ideas across the chosen tracks (Applied, Entrepreneurship, Thesis), each citing the papers behind it. The student chooses one, and it becomes a project with a pre-filled proposal (Ashesi template for Ashesi students), an evidence collection and milestones. See [docs/ideas.md](docs/ideas.md). |
 | **Datasets** | Search World Bank Data360, Kaggle, Hugging Face, Zenodo, Dataverse, Figshare, DataCite and Data.gov, with previews and charts. |
 | **Library** | Bookmarks and collections for papers and datasets. |
 | **Team and projects** | Invite teammates by email (sent from kowari@visiostudioworks.com) and in the app, with projects, assignments and milestones. |
@@ -42,8 +43,10 @@ Browser ──► Cloudflare Pages (src/)            static pages, styles and fr
 | --- | --- |
 | `src/` | The site Cloudflare Pages serves: HTML pages, `app/` (styles and page scripts), `assets/`, `_routes.json` (which paths run Functions) and `_headers`. |
 | `functions/` | Pages Functions: `_middleware.js` and `api/*` (auth, papers, datasets, library, team, projects, milestones, documents, files, schools, onboarding, diagrams, account). |
-| `lib/` | Shared server code: auth, rate limits, Turnstile, team access, documents, files, diagrams, profile, and the paper and dataset source adapters. |
-| `migrations/` | D1 schema migrations (`0001`–`0012`). `0011` seeds the schools list. |
+| `lib/` | Shared server code: auth, rate limits, Turnstile, team access, documents, files, diagrams, profile, Workers AI (`ai.js`), the idea agent (`ideas/`), and the paper and dataset source adapters. |
+| `tests/` | `npm test`: unit and integration tests (Node's test runner; real migrations on Node's SQLite; scripted fake models). |
+| `docs/` | Design notes, starting with [the idea agent](docs/ideas.md). |
+| `migrations/` | D1 schema migrations (`0001`–`0013`). `0011` seeds the schools list. |
 | `editor/` | Source of the document editor (Tiptap, Yjs, Word import and export). It builds to `src/app/editor/`. |
 | `viewer/` | React app for uploaded files (Extend PDF and Word editors, shadcn/ui). It builds to `src/app/viewer/`. |
 | `collab/` | The `kowari-collab` Worker that hosts the `DocumentRoom` Durable Object. |
@@ -70,7 +73,7 @@ cd collab && npm install && npx wrangler dev --port 8790 --inspector-port 9339
 npx wrangler pages dev --port 8788
 ```
 
-Open http://localhost:8788. Don't run `wrangler d1 execute` while `pages dev` is running; it can crash the local server.
+Open http://localhost:8788. Run the tests with `npm test`. Don't run `wrangler d1 execute` while `pages dev` is running; it can crash the local server.
 
 Rebuild the front-end bundles after changing their source:
 
@@ -93,7 +96,7 @@ cd mailer && npx wrangler deploy                        # when mailer/ changes
 
 ## Configuration
 
-Bindings are declared in `wrangler.toml`: `DB` (D1), `FILES` (R2), `DOCS` (Durable Object), `MAILER` (service) and the `TURNSTILE_HOSTNAMES` variable. Secrets are set as Pages secrets in the Cloudflare dashboard (names only here):
+Bindings are declared in `wrangler.toml`: `DB` (D1), `FILES` (R2), `DOCS` (Durable Object), `MAILER` (service), `AI` (Workers AI) and the `TURNSTILE_HOSTNAMES` variable. Locally, `wrangler pages dev` calls Workers AI remotely, so the Idea Coach works (and is billed) in development too. Secrets are set as Pages secrets in the Cloudflare dashboard (names only here):
 
 | Secret | Used for |
 | --- | --- |
@@ -111,6 +114,7 @@ Bindings are declared in `wrangler.toml`: `DB` (D1), `FILES` (R2), `DOCS` (Durab
 - [Extend UI](https://github.com/extend-hq/ui) (MIT) PDF and Word editors, built on [EmbedPDF](https://www.embedpdf.com) (MIT) and [@extend-ai/react-docx](https://www.npmjs.com/package/@extend-ai/react-docx) (MIT).
 - [Paged.js](https://pagedjs.org) (MIT) for PDF export, [docx](https://docx.js.org) (MIT) for Word export and [mammoth](https://github.com/mwilliamson/mammoth.js) (BSD-2-Clause) for Word import.
 - [Kroki](https://kroki.io) for diagram rendering.
+- Open-weight models on [Workers AI](https://developers.cloudflare.com/workers-ai/) for the Idea Coach: GLM-4.7 Flash (Z.ai), gpt-oss-120b (OpenAI) and Gemma 4 (Google).
 - [University Domains and Names list](https://github.com/Hipo/university-domains-list) by Hipo (MIT) for the schools list.
 - [Untitled UI file icons](https://www.untitledui.com/resources/file-icons) (solid style), used under the Untitled UI license.
 - [Lucide](https://lucide.dev) (ISC) icons in the editor, [DiceBear](https://www.dicebear.com) avatars and [Open Peeps](https://www.openpeeps.com) illustrations.

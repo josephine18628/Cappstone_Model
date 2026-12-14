@@ -72,6 +72,21 @@
     });
   }).catch(function () {});
 
+  K.api("/api/ideas").then(function (res) {
+    document.querySelector('[data-kpi="ideas"]').textContent = String(res.saved);
+    drawTicks(document.querySelector('[data-ticks-for="ideas"]'), Math.min(40, res.saved * 4));
+    var chats = res.chats.filter(function (c) { return c.ideaCount > 0; }).length;
+    if (chats) document.querySelector('[data-kpi-note="ideas"]').textContent = "From " + chats + " idea chat" + (chats === 1 ? "" : "s");
+    if (chats) markDone("idea");
+  }).catch(function () {});
+
+  K.api("/api/documents").then(function (res) {
+    var n = res.documents.length;
+    document.querySelector('[data-kpi="docs"]').textContent = String(n);
+    drawTicks(document.querySelector('[data-ticks-for="docs"]'), Math.min(40, n * 5));
+    if (n) markDone("proposal");
+  }).catch(function () {});
+
   K.papers.loadLibrary().then(function (lib) {
     var count = lib.bookmarks.length;
     document.querySelector('[data-kpi="papers"]').textContent = String(count);

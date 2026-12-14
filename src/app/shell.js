@@ -61,7 +61,7 @@
       { page: "library", href: "/library", icon: "bookmark", label: "Library" },
       { page: "projects", href: "/projects", icon: "folder", label: "Projects" },
       { page: "team", href: "/team", icon: "users", label: "Team" },
-      { icon: "bulb", label: "Ideas" },
+      { page: "ideas", href: "/ideas", icon: "bulb", label: "Ideas" },
       { page: "documents", href: "/documents", icon: "doc", label: "Documents" },
       { page: "resources", href: "/resources", icon: "shapes", label: "Resources" },
     ] },

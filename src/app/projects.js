@@ -73,7 +73,9 @@
   function projectCard(project, shared) {
     var card = el("article", { class: "card project-card" });
     var milestonesLink = el("a", { class: "btn btn-ghost btn-sm", href: "/milestones?project=" + encodeURIComponent(project.id), html: icon("cal") + "Milestones" });
-    var actions = shared ? el("div", { class: "card-actions" }, [milestonesLink]) : el("div", { class: "card-actions" }, [
+    var openLink = el("a", { class: "btn btn-primary btn-sm", href: "/project?id=" + encodeURIComponent(project.id), text: "Open" });
+    var actions = shared ? el("div", { class: "card-actions" }, [openLink, milestonesLink]) : el("div", { class: "card-actions" }, [
+      openLink,
       milestonesLink,
       el("button", { class: "icon-btn", type: "button", "aria-label": "Edit " + project.title, html: icon("edit"), onclick: function () { editForm(card, project); } }),
       el("button", { class: "icon-btn danger", type: "button", "aria-label": "Delete " + project.title, html: icon("trash"), onclick: function () {
@@ -89,7 +91,7 @@
     card.append(
       el("div", { class: "card-head" }, [
         el("div", {}, [
-          el("div", { class: "project-title-row" }, [el("h2", { text: project.title }), el("span", { class: "pill stage-" + project.stage, text: STAGE_LABELS[project.stage] || project.stage })]),
+          el("div", { class: "project-title-row" }, [el("h2", {}, [el("a", { class: "project-link", href: "/project?id=" + encodeURIComponent(project.id), text: project.title })]), el("span", { class: "pill stage-" + project.stage, text: STAGE_LABELS[project.stage] || project.stage })]),
           shared ? el("p", { text: "Owned by " + project.owner.name }) : el("p", { text: "Updated " + new Date(project.updatedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }) }),
         ]),
         actions,
