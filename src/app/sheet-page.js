@@ -1,6 +1,6 @@
 // Spreadsheet page: the title, who's here, import and download, and the version history around the editor
 // (editor/sheet.js). Saved versions can be previewed and restored; restoring is one undoable edit.
-import { mountSheet } from "/app/editor/sheet.js?v=17e2ce1qmyo";
+import { mountSheet } from "/app/editor/sheet.js?v=8cf68daq6pb";
 
 const K = window.Kowari;
 const { el } = K;
@@ -229,7 +229,7 @@ async function preview(version) {
   try { sheets = await loadVersion(version.id); } catch (err) { body.replaceChildren(el("p", { class: "muted", text: err.message })); return; }
   const tabs = el("div", { class: "sheet-version-tabs" });
   const table = el("div", { class: "sheet-version-table" });
-  const { evaluateWorkbook, display, readInput } = await import("/app/editor/sheet.js?v=17e2ce1qmyo").then((m) => m.versionTools());
+  const { evaluateWorkbook, display, readInput } = await import("/app/editor/sheet.js?v=8cf68daq6pb").then((m) => m.versionTools());
   const calc = evaluateWorkbook({ sheets });
   const show = (s) => {
     tabs.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.id === s.id));

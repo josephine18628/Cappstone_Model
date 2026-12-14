@@ -3018,3 +3018,25 @@ textarea.cw-input { resize: vertical; }
 .log-brand { display: flex; align-items: center; gap: 6px; }
 .status-text .brand-title { gap: 6px; }
 .chip.has-logo { display: inline-flex; align-items: center; gap: 6px; }
+.cw-row.cw-static { cursor: default; }
+.cw-row.cw-static:hover { background: none; }
+/* Markdown from GitHub (markdown.js) */
+.md { white-space: normal; }
+.md > :first-child { margin-top: 0; }
+.md > :last-child { margin-bottom: 0; }
+.md p, .md ul, .md ol, .md blockquote, .md pre, .md .md-table { margin: 0 0 8px; }
+.md .md-h { margin: 12px 0 6px; font-size: 14.5px; font-weight: 600; }
+.md h3.md-h { font-size: 16px; }
+.md ul, .md ol { padding-left: 22px; }
+.md li { margin: 2px 0; }
+.md li.md-task { list-style: none; margin-left: -18px; }
+.md li.md-task input { margin: 0 6px 0 0; vertical-align: -1px; }
+.md code { font: 12.5px var(--fu-font-mono, ui-monospace, monospace); background: color-mix(in srgb, var(--fu-ink) 7%, transparent); padding: 1px 5px; border-radius: 5px; }
+.md pre { overflow: auto; padding: 10px; border-radius: 8px; background: #0f1222; color: #e6e6e6; }
+.md pre code { background: none; padding: 0; color: inherit; font-size: 12px; white-space: pre; }
+.md blockquote { border-left: 3px solid var(--fu-line-strong); padding: 0 0 0 10px; color: var(--fu-muted); }
+.md a { color: var(--fu-accent-text, var(--fu-accent)); }
+.md .md-table { overflow-x: auto; }
+.md table { border-collapse: collapse; font-size: 13px; }
+.md th, .md td { border: 1px solid var(--fu-line); padding: 4px 8px; text-align: left; }
+.md hr { border: 0; border-top: 1px solid var(--fu-line); margin: 10px 0; }

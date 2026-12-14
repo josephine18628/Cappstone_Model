@@ -10,6 +10,7 @@ import { projectRepo, need, repoError } from "../../../../../lib/project-repo.js
 import {
   workflows, workflowRuns, workflowRun, rerunRun, cancelRun, dispatchWorkflow, commitChecks, deployments, listIssues, getIssue, createIssue, updateIssue,
   commentOn, listPulls, getPull, createPull, mergePull, reviewPull, createBranch, securityAlerts, codespaceUrl,
+  repoDetails, collaborators, invitations, cancelInvitation, addCollaborator, updateRepo,
 } from "../../../../../lib/github-work.js";
 
 const int = (v) => (/^\d{1,12}$/.test(String(v || "")) ? Number(v) : null);
@@ -19,6 +20,16 @@ export async function onRequestGet({ request, env, data, params }) {
   const kind = q.get("kind");
   try {
     const base = await projectRepo(env, params.id, data.user);
+    // The repository's settings (owner only): details, collaborators and pending invitations
+    if (kind === "settings") {
+      const ctx = need(base, "manage");
+      const [details, people, pending] = await Promise.all([
+        repoDetails(ctx.token, ctx.repo.fullName),
+        collaborators(ctx.token, ctx.repo.fullName),
+        invitations(ctx.token, ctx.repo.fullName).catch(() => []),
+      ]);
+      return json({ details, collaborators: people, invitations: pending });
+    }
     if (kind === "security") {
       const ctx = need(base, "write");
       return json(await securityAlerts(ctx.token, ctx.repo.fullName));
@@ -57,6 +68,22 @@ export async function onRequestGet({ request, env, data, params }) {
 export async function onRequestPost({ request, env, data, params }) {
   const b = (await readJson(request)) || {};
   try {
+    // Repository settings are the project owner's
+    if (["update_details", "add_collaborator", "cancel_invitation"].includes(b.action)) {
+      const ctx = need(await projectRepo(env, params.id, data.user), "manage");
+      if (b.action === "update_details") {
+        return json(await updateRepo(ctx.token, ctx.repo.fullName, {
+          description: b.description !== undefined ? String(b.description) : undefined,
+          homepage: b.homepage !== undefined ? String(b.homepage).trim() : undefined,
+          topics: Array.isArray(b.topics) ? b.topics.slice(0, 20) : undefined,
+        }));
+      }
+      if (b.action === "cancel_invitation") {
+        if (!int(b.id)) return json({ error: "Which invitation?" }, 400);
+        return json(await cancelInvitation(ctx.token, ctx.repo.fullName, int(b.id)));
+      }
+      return json(await addCollaborator(ctx.token, ctx.repo.fullName, String(b.username || "").trim().replace(/^@/, ""), b.permission), 201);
+    }
     const ctx = need(await projectRepo(env, params.id, data.user), "write");
     const t = ctx.token, repo = ctx.repo.fullName;
     const text = (v, max) => String(v ?? "").trim().slice(0, max);

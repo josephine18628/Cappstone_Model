@@ -132,6 +132,7 @@
     var parts = [head].concat(notices);
     // Files, and the repository's CI, issues, pull requests and security (project-code-work.js)
     var sections = [["files", "Files"], ["actions", "Actions"], ["issues", "Issues"], ["pulls", "Pull requests"], ["security", "Security"]];
+    if (i.you.canManage) sections.push(["settings", "Settings"]); // the project owner's
     S.section = S.section || "files";
     var body = el("div", { class: "code-section" });
     var tabs = el("div", { class: "range code-tabs", role: "tablist", "aria-label": "Repository" }, sections.map(function (x) {

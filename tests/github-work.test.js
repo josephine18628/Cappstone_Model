@@ -176,3 +176,15 @@ test("a pull request's conversation comes with it", async () => {
   const pr = await getPull("t", "ama/twi-tutor", 4);
   assert.deepEqual(pr.commentsList.map((c) => [c.author, c.body]), [["kofi", "Looks good"]]);
 });
+
+test("repository settings: details, pending invitations, cancelling one, and a username that doesn't exist", async () => {
+  const { repoDetails, invitations, cancelInvitation } = await import("../lib/github-work.js");
+  routes[`GET ${R}`] = () => [200, { full_name: "ama/twi-tutor", description: null, homepage: "", topics: ["capstone"], private: true, default_branch: "main", html_url: "u", open_issues_count: 2 }];
+  assert.deepEqual(await repoDetails("t", "ama/twi-tutor"), { fullName: "ama/twi-tutor", description: "", homepage: "", topics: ["capstone"], private: true, defaultBranch: "main", url: "u", openIssues: 2 });
+  routes[`GET ${R}/invitations`] = () => [200, [{ id: 5, invitee: { login: "kofi-gh" }, permissions: "write", created_at: "2026-12-14T00:00:00Z" }]];
+  assert.deepEqual((await invitations("t", "ama/twi-tutor")).map((i) => [i.id, i.login, i.permission]), [[5, "kofi-gh", "write"]]);
+  routes[`DELETE ${R}/invitations/5`] = () => [204, undefined];
+  assert.deepEqual(await cancelInvitation("t", "ama/twi-tutor", 5), { ok: true });
+  await assert.rejects(cancelInvitation("t", "ama/twi-tutor", 6), /already accepted or cancelled/);
+  await assert.rejects(addCollaborator("t", "ama/twi-tutor", "nobody-here-123"), /no GitHub account called “nobody-here-123”/);
+});

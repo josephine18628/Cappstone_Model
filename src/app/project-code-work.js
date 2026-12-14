@@ -24,6 +24,13 @@
     return run().finally(function () { btn.disabled = false; });
   }
   function err(box, e) { box.replaceChildren(el("div", { class: "empty" }, [el("b", { text: "Couldn't load this" }), e.message])); }
+  // Text from GitHub (issue and pull request descriptions, comments, reviews) as Markdown, rendered safely
+  var REPO_URL = "";
+  function body(text) {
+    var box = window.KowariMarkdown ? window.KowariMarkdown.render(text, { repoUrl: REPO_URL }) : el("div", { text: text });
+    box.classList.add("cw-body");
+    return box;
+  }
   function textArea(ph, rows) { return el("textarea", { class: "cw-input", rows: String(rows || 4), placeholder: ph }); }
 
   function post(o, body) { return K.api(o.base + "/work", { method: "POST", body: body }); }
@@ -142,7 +149,7 @@
       busy(send, function () { return post(o, { action: "comment", number: item.number, body: comment.value }).then(function () { (kind === "issue" ? openIssue : openPull)(o, item.number, box, reload); }).catch(function (e) { K.toast(e.message); }); });
     });
     return [
-      el("div", { class: "cw-comments" }, (item.commentsList || []).map(function (c) { return el("div", { class: "cw-comment" }, [el("b", { text: c.author || "" }), el("span", { class: "muted small", text: " · " + ago(c.createdAt) }), el("div", { class: "cw-body", text: c.body })]); })),
+      el("div", { class: "cw-comments" }, (item.commentsList || []).map(function (c) { return el("div", { class: "cw-comment" }, [el("b", { text: c.author || "" }), el("span", { class: "muted small", text: " · " + ago(c.createdAt) }), body(c.body)]); })),
       o.info.you.canWrite ? el("div", { class: "cw-form" }, [comment, el("div", { class: "card-actions" }, [send])]) : null,
     ];
   }
@@ -159,7 +166,7 @@
       box.replaceChildren(el("div", { class: "cw-run" }, [
         el("div", { class: "cw-bar" }, [el("span", { class: "cw-state " + (i.state === "open" ? "pass" : "neutral") }, [el("i"), i.state === "open" ? "Open" : "Closed"]), el("b", { text: "#" + i.number + " " + i.title }), el("span", { class: "spacer" })].concat(acts)),
         el("p", { class: "muted small", text: (i.author || "") + " opened " + ago(i.createdAt) + (i.assignees.length ? " · assigned to " + i.assignees.join(", ") : "") + (i.labels.length ? " · " + i.labels.join(", ") : "") }),
-        i.body ? el("div", { class: "cw-body", text: i.body }) : null,
+        i.body ? body(i.body) : null,
       ].concat(conversation(o, i, "issue", box, reload))));
     }).catch(function (e) { err(box, e); });
   }
@@ -246,8 +253,8 @@
       box.replaceChildren(el("div", { class: "cw-run" }, [
         el("div", { class: "cw-bar" }, [el("b", { text: "#" + p.number + " " + p.title }), el("span", { class: "spacer" })].concat(acts)),
         el("p", { class: "muted small" }, [(p.author || "") + " wants to merge " + p.commits + " commit" + (p.commits === 1 ? "" : "s") + " from " + p.head + " into " + p.base + " · +" + p.additions + " −" + p.deletions + " ", checks, p.mergeable === false ? el("span", { class: "cw-state fail" }, [el("i"), "Conflicts"]) : null]),
-        p.body ? el("div", { class: "cw-body", text: p.body }) : null,
-        p.reviews.length ? el("div", { class: "cw-reviews" }, p.reviews.map(function (r) { return el("div", { class: "small" }, [el("b", { text: r.author + " " }), el("span", { class: "muted", text: r.state.replace(/_/g, " ").toLowerCase() }), r.body ? el("div", { class: "cw-body", text: r.body }) : null]); })) : null,
+        p.body ? body(p.body) : null,
+        p.reviews.length ? el("div", { class: "cw-reviews" }, p.reviews.map(function (r) { return el("div", { class: "small" }, [el("b", { text: r.author + " " }), el("span", { class: "muted", text: r.state.replace(/_/g, " ").toLowerCase() }), r.body ? body(r.body) : null]); })) : null,
         el("details", { class: "cw-job" }, [el("summary", { text: p.files.length + " file" + (p.files.length === 1 ? "" : "s") + " changed" }), el("div", {}, p.files.map(function (f) {
           return el("details", { class: "cw-file" }, [el("summary", {}, [el("code", { text: f.path }), el("span", { class: "muted small", text: " " + f.status + " +" + f.additions + " −" + f.deletions })]), f.patch ? el("pre", { class: "cw-log cw-diff" }, f.patch.split("\n").map(function (line) { return el("span", { class: /^\+/.test(line) ? "add" : /^-/.test(line) ? "del" : /^@@/.test(line) ? "hunk" : "" }, [line + "\n"]); })) : null]);
         }))]),
@@ -275,9 +282,70 @@
     return box;
   }
 
+  // ---------- Settings (the project owner): details, topics, collaborators ----------
+  function settings(o) {
+    var box = el("div", { class: "cw-list" }, [el("p", { class: "muted", text: "Loading the repository's settings…" })]);
+    function load() {
+      get(o, "kind=settings").then(function (d) {
+        var det = d.details;
+        var desc = el("input", { class: "cw-input", value: det.description, maxlength: "350", placeholder: "What the project is", "aria-label": "Description" });
+        var site = el("input", { class: "cw-input", value: det.homepage, placeholder: "https://…", "aria-label": "Website" });
+        var topics = el("input", { class: "cw-input", value: det.topics.join(", "), placeholder: "capstone, machine-learning, ghana", "aria-label": "Topics" });
+        var save = el("button", { type: "button", class: "btn btn-primary btn-sm", text: "Save details" });
+        save.addEventListener("click", function () {
+          busy(save, function () {
+            return post(o, { action: "update_details", description: desc.value, homepage: site.value, topics: topics.value.split(",").map(function (t) { return t.trim(); }).filter(Boolean) })
+              .then(function (r) { topics.value = (r.topics || []).join(", "); K.toast("Saved on GitHub."); }).catch(function (e) { K.toast(e.message); });
+          });
+        });
+        var user = el("input", { class: "cw-input", placeholder: "GitHub username", "aria-label": "GitHub username", spellcheck: "false" });
+        var perm = el("select", { class: "pw-filter", "aria-label": "Access" }, [
+          el("option", { value: "push", text: "Write (commit, merge)" }), el("option", { value: "triage", text: "Triage (issues and pull requests)" }),
+          el("option", { value: "pull", text: "Read" }), el("option", { value: "maintain", text: "Maintain" }),
+        ]);
+        var invite = el("button", { type: "button", class: "btn btn-primary btn-sm", text: "Invite" });
+        invite.addEventListener("click", function () {
+          if (!user.value.trim()) return K.toast("Type their GitHub username.");
+          busy(invite, function () {
+            return post(o, { action: "add_collaborator", username: user.value, permission: perm.value })
+              .then(function (r) { K.toast(r.alreadyCollaborator ? r.username + " already has access." : "Invited " + r.username + ". GitHub emails them to accept."); user.value = ""; load(); })
+              .catch(function (e) { K.toast(e.message); });
+          });
+        });
+        var people = d.collaborators.map(function (c) {
+          return el("div", { class: "cw-row cw-static" }, [el("span", { class: "cw-state neutral" }, [el("i"), c.role || ""]), el("span", { class: "cw-main" }, [el("b", { text: c.login })])]);
+        });
+        var pending = d.invitations.map(function (i) {
+          var cancel = el("button", { type: "button", class: "btn btn-ghost btn-sm", text: "Cancel invitation" });
+          cancel.addEventListener("click", function () { busy(cancel, function () { return post(o, { action: "cancel_invitation", id: i.id }).then(load).catch(function (e) { K.toast(e.message); }); }); });
+          return el("div", { class: "cw-row cw-static" }, [el("span", { class: "cw-state running" }, [el("i"), "Invited"]), el("span", { class: "cw-main" }, [el("b", { text: i.login || "" }), el("span", { class: "muted small", text: i.permission + " · " + ago(i.createdAt) })]), cancel]);
+        });
+        box.replaceChildren(
+          el("div", { class: "cw-form" }, [
+            el("b", { text: "Details" }),
+            el("p", { class: "muted small", text: (det.private ? "Private" : "Public") + " repository · shown on its GitHub page" }),
+            el("label", { class: "cw-field" }, [el("span", { class: "muted small", text: "Description" }), desc]),
+            el("label", { class: "cw-field" }, [el("span", { class: "muted small", text: "Website" }), site]),
+            el("label", { class: "cw-field" }, [el("span", { class: "muted small", text: "Topics (comma-separated)" }), topics]),
+            el("div", { class: "card-actions" }, [save]),
+          ]),
+          el("div", { class: "cw-form" }, [
+            el("b", { text: "People with access" }),
+            el("p", { class: "muted small", text: "Your teammates need access on GitHub to commit from Kowari. Invite them by their GitHub username; GitHub emails them to accept." }),
+            el("div", { class: "cw-rows" }, people.concat(pending)),
+            el("div", { class: "cw-inline" }, [user, perm, invite]),
+          ]),
+        );
+      }).catch(function (e) { err(box, e); });
+    }
+    load();
+    return box;
+  }
+
   window.KowariCodeWork = {
     section: function (kind, o) {
-      return kind === "actions" ? actions(o) : kind === "issues" ? issues(o) : kind === "pulls" ? pulls(o) : security(o);
+      REPO_URL = o.info && o.info.repo ? o.info.repo.url : "";
+      return kind === "actions" ? actions(o) : kind === "issues" ? issues(o) : kind === "pulls" ? pulls(o) : kind === "settings" ? settings(o) : security(o);
     },
   };
 })();

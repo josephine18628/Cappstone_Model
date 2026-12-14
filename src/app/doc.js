@@ -1,7 +1,7 @@
 // Document editor page, laid out like the Extend Word editor: a Word-style toolbar, page thumbnails,
 // zoom, night page, read-only, comments and Word import/export, on top of Kowari's live shared editor
 // (co-editing, automatic numbering and contents, history).
-import { mountEditor, readState, renderPrintHtml, colorFor, computeOutline, exportDocx, icon } from "/app/editor/main.js?v=17e2ce1qmyo";
+import { mountEditor, readState, renderPrintHtml, colorFor, computeOutline, exportDocx, icon } from "/app/editor/main.js?v=8cf68daq6pb";
 
 const K = window.Kowari;
 const { el } = K;
