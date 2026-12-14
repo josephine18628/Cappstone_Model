@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { searchRepos, relevant, cleanQuery, GitHubError } from "../lib/github.js";
+import { searchRepos, relevant, cleanQuery, GitHubError, githubToken, hasGitHubToken } from "../lib/github.js";
 import { validateIdeas } from "../lib/ideas/brief.js";
 import { Corpus, checkBuiltBefore, humanise, synthUser, onTopic } from "../lib/ideas/agent.js";
 import { planSystem, synthSystem, AGENT_TOOLS } from "../lib/ideas/prompts.js";
@@ -19,6 +19,15 @@ function withGitHub(handler, fn) {
   return fn(asked).finally(() => { globalThis.fetch = real; });
 }
 const ok = (items) => new Response(JSON.stringify({ total_count: items.length, items }), { status: 200 });
+
+test("the token is found whatever its capitalisation", () => {
+  assert.equal(githubToken({ GITHUB_TOKEN: "a" }), "a");
+  assert.equal(githubToken({ GitHub_TOKEN: "b" }), "b");
+  assert.equal(githubToken({ github_token: "c", OTHER: "x" }), "c");
+  assert.equal(githubToken({ GITHUB_TOKEN_OLD: "d" }), "");
+  assert.equal(hasGitHubToken({ GitHub_TOKEN: "" }), false);
+  assert.equal(hasGitHubToken(undefined), false);
+});
 
 test("loose GitHub matches are filtered out: 'twi' isn't Twilio", () => {
   const r = (name, description) => ({ name, description, topics: [] });
