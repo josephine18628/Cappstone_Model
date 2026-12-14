@@ -49,6 +49,57 @@
   function statusLabel(c) {
     return { interview: "Talking", researching: "Researching…", ideas: (c.ideaCount || "") + " ideas", committed: "Project" }[c.status] || c.status;
   }
+  // ---------- country figures for indicator datasets (World Bank, IMF World Economic Outlook) ----------
+  var hasFigures = function (d) { return d.series || /^(worldbank:|imf:WEO\/)/.test(d.id || ""); };
+  var areaPromise = null;
+  // The student's country (from their school), or the world
+  function myArea() {
+    return areaPromise || (areaPromise = Promise.all([K.user, K.api("/api/datasets/areas")]).then(function (r) {
+      var u = r[0];
+      var mine = u && u.country && r[1].areas.filter(function (a) { return a.iso2 === u.country && !a.aggregate; })[0];
+      return mine ? { id: mine.id, name: mine.name } : { id: "WLD", name: "World" };
+    }).catch(function () { return { id: "WLD", name: "World" }; }));
+  }
+  function figures(d) {
+    var box = el("div", { class: "idea-figures" }, [el("span", { class: "muted small", text: "Loading figures…" })]);
+    var series = function (area) { return K.api("/api/datasets/series?id=" + encodeURIComponent(d.id) + "&area=" + area.id).then(function (r) { return { area: area, points: r.points }; }); };
+    myArea().then(function (area) {
+      return series(area).then(function (res) { return res.points.length || area.id === "WLD" ? res : series({ id: "WLD", name: "World" }); });
+    }).then(function (res) {
+      var pts = res.points.slice(-15);
+      if (!pts.length) { box.remove(); return; }
+      var last = pts[pts.length - 1];
+      var past = pts.filter(function (p) { return p[0] <= last[0] - 10; }).pop() || pts[0];
+      var fmt = new Intl.NumberFormat(undefined, { maximumFractionDigits: Math.abs(last[1]) >= 100 ? 0 : 1, notation: Math.abs(last[1]) >= 1e6 ? "compact" : "standard" });
+      var change = past !== last ? (last[1] >= past[1] ? "up from " : "down from ") + fmt.format(past[1]) + " in " + past[0] : "";
+      box.replaceChildren(
+        sparkline(pts, res.area.name + ", " + pts[0][0] + " to " + last[0]),
+        el("div", { class: "idea-figures-text" }, [
+          el("b", { text: res.area.name + ": " + fmt.format(last[1]) + (d.unit && !/^(units?|number)$/i.test(d.unit) ? " " + d.unit : "") + " in " + last[0] }),
+          el("span", { class: "muted small", text: change }),
+        ]),
+      );
+    }).catch(function () { box.remove(); });
+    return box;
+  }
+  // A small line of yearly values; the full chart is on the dataset's page
+  function sparkline(points, label) {
+    var W = 120, H = 36, P = 3;
+    var xs = points.map(function (p) { return p[0]; }), ys = points.map(function (p) { return p[1]; });
+    var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+    var X = function (x) { return P + (x1 === x0 ? (W - 2 * P) / 2 : ((x - x0) / (x1 - x0)) * (W - 2 * P)); };
+    var Y = function (y) { return H - P - (y1 === y0 ? (H - 2 * P) / 2 : ((y - y0) / (y1 - y0)) * (H - 2 * P)); };
+    var d = points.map(function (p, i) { return (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1); }).join(" ");
+    var last = points[points.length - 1];
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.setAttribute("class", "idea-spark");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", label);
+    svg.innerHTML = '<path d="' + d + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="' + X(last[0]).toFixed(1) + '" cy="' + Y(last[1]).toFixed(1) + '" r="3" fill="currentColor"/>';
+    return svg;
+  }
+
   function trackBadge(track) {
     return el("span", { class: "track-badge t-" + track, text: TRACKS[track] ? TRACKS[track].label : track });
   }
@@ -667,7 +718,12 @@
       ]);
     }));
     var datasets = (idea.datasets || []).length ? el("ul", { class: "evidence-list" }, idea.datasets.map(function (d) {
-      return el("li", {}, [el("a", { href: "/dataset?id=" + encodeURIComponent(d.id), target: "_blank", rel: "noopener", text: d.title || d.id }), el("span", { class: "muted small", text: " " + (d.source || "") }), el("p", { class: "small", text: d.why })]);
+      return el("li", {}, [
+        el("a", { href: "/dataset?id=" + encodeURIComponent(d.id), target: "_blank", rel: "noopener", text: d.title || d.id }),
+        el("span", { class: "muted small", text: " " + (d.source || "") }),
+        el("p", { class: "small", text: d.why }),
+        hasFigures(d) ? figures(d) : /^ghana:/.test(d.id || "") && K.papers ? K.papers.glimpse(d) : null,
+      ]);
     })) : null;
     var chosen = idea.status === "chosen";
     overlay.append(el("div", { class: "modal idea-modal", role: "dialog", "aria-modal": "true", "aria-label": idea.title }, [

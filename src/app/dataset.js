@@ -27,8 +27,9 @@
     return who + " (" + (d.year || "n.d.") + "). " + d.title + " [Data set]. " + d.sourceLabel + ". " + link;
   }
 
-  // World Bank: chart + table for a chosen country or region
-  function worldbankData(d) {
+  // World Bank and IMF indicators: chart + table for a chosen country or region
+  function seriesData(d) {
+    var SOURCE = d.source === "imf" ? "IMF World Economic Outlook" : "World Bank Data360";
     var select = el("select", { "aria-label": "Country or region" });
     var chartBox = el("div", { class: "chart-box" }, [el("p", { class: "muted loading-line", text: "Loading values…" })]);
     var tableBox = el("details", { class: "data-table" });
@@ -46,7 +47,7 @@
         }
         K.lineChart(chartBox, res.points, { label: d.title + ", " + name, unit: d.unit });
         var latest = res.points[res.points.length - 1];
-        note.textContent = name + ": " + res.points.length + " yearly values from " + res.points[0][0] + " to " + latest[0] + ". Source: World Bank Data360.";
+        note.textContent = name + ": " + res.points.length + " yearly values from " + res.points[0][0] + " to " + latest[0] + ". Source: " + SOURCE + ".";
         var rows = res.points.slice().reverse().map(function (p) {
           return el("tr", {}, [el("td", { text: String(p[0]) }), el("td", { text: p[1].toLocaleString(undefined, { maximumFractionDigits: 2 }) })]);
         });
@@ -68,8 +69,12 @@
         else (a.aggregate ? regions : countries).append(opt);
       });
       select.append(countries, regions);
-      select.value = "WLD";
-      load("WLD");
+      // Start with the student's own country (from their school) when there are figures for it
+      K.user.then(function (u) {
+        var mine = u && u.country && res.areas.filter(function (a) { return a.iso2 === u.country && !a.aggregate; })[0];
+        select.value = mine ? mine.id : "WLD";
+        load(select.value);
+      });
     });
     select.addEventListener("change", function () { load(select.value); });
 
@@ -78,6 +83,98 @@
       chartBox,
       note,
       tableBox,
+    ]);
+  }
+
+  // Ghana Open Data: Kowari keeps each CSV as a clean table (scripts/ghana-catalog.mjs), so it can be charted
+  // here before anyone downloads it. Line charts for figures over years, bars for categories.
+  function tableData(d) {
+    var box = el("div", {}, [el("p", { class: "muted loading-line", text: "Loading the data…" })]);
+    fetch("/data/ghana/" + encodeURIComponent(d.key || d.id.split(":")[1]) + ".json").then(function (r) { if (!r.ok) throw new Error("No preview"); return r.json(); }).then(function (data) {
+      var tables = data.tables;
+      var current = 0;
+      var fileSelect = tables.length > 1 ? el("select", { "aria-label": "File" }, tables.map(function (t, i) { return el("option", { value: String(i), text: t.name }); })) : null;
+      var body = el("div", { class: "td-body" });
+      if (fileSelect) fileSelect.addEventListener("change", function () { current = Number(fileSelect.value); draw(); });
+
+      function draw() {
+        var t = tables[current];
+        var values = t.columns.map(function (c, i) { return c.numeric ? i : -1; }).filter(function (i) { return i >= 0; });
+        var labelAt = t.columns.findIndex(function (c) { return !c.numeric; });
+        var label = function (r) { return labelAt >= 0 ? String(r[labelAt] || "") : ""; };
+        var chart = el("div", { class: "chart-box" });
+        var pick = el("select", { "aria-label": "What to show" });
+        var options, render;
+        if (t.shape === "years-across") {
+          // Each row is a series over the year columns
+          var yearCols = values.filter(function (i) { return t.columns[i].year; });
+          var rows = t.rows.filter(function (r) { return label(r) && yearCols.filter(function (i) { return r[i] !== null; }).length >= 2; });
+          options = rows.map(function (r, i) { return [String(i), label(r)]; });
+          render = function (v) {
+            var r = rows[Number(v)];
+            // Several columns for one year ("2011 Proj.", "2011 Revised"): keep the last
+            var byYear = {};
+            yearCols.forEach(function (i) { if (r[i] !== null) byYear[t.columns[i].year] = r[i]; });
+            K.lineChart(chart, Object.keys(byYear).map(Number).sort().map(function (y) { return [y, byYear[y]]; }), { label: label(r) });
+          };
+        } else if (t.shape === "years-down") {
+          options = values.map(function (i) { return [String(i), t.columns[i].name]; });
+          render = function (v) {
+            var i = Number(v);
+            var pts = t.rows.map(function (r) { return [Number(String(r[labelAt]).slice(0, 4)), r[i]]; }).filter(function (p) { return Number.isFinite(p[0]) && p[1] !== null; });
+            K.lineChart(chart, pts, { label: t.columns[i].name });
+          };
+        } else {
+          options = values.map(function (i) { return [String(i), t.columns[i].name]; });
+          render = function (v) { bars(chart, t, Number(v), label); };
+        }
+        if (!options.length) { body.replaceChildren(el("p", { class: "muted", text: "This file has no figures to chart." }), dataTable(t)); return; }
+        options.forEach(function (o) { pick.append(el("option", { value: o[0], text: o[1].length > 70 ? o[1].slice(0, 70) + "…" : o[1] })); });
+        pick.addEventListener("change", function () { render(pick.value); });
+        body.replaceChildren.apply(body, [
+          t.title && t.title !== d.title ? el("p", { class: "td-title", text: t.title }) : null,
+          t.notes && t.notes.length ? el("p", { class: "muted small", text: t.notes.join(" · ") }) : null,
+          el("div", { class: "data-controls" }, [el("label", { class: "data-select" }, [el("span", { class: "muted", text: t.shape === "years-across" ? "Row" : "Show" }), pick])]),
+          chart,
+          el("p", { class: "hint", text: t.rows.length + " rows" + (t.truncated ? " (the first " + t.rows.length + ")" : "") + " from " + t.name + ". Kowari tidied the layout for charting; check figures against the original file." }),
+          dataTable(t),
+        ].filter(Boolean));
+        render(pick.value);
+      }
+      box.replaceChildren.apply(box, [fileSelect ? el("div", { class: "data-controls" }, [el("label", { class: "data-select" }, [el("span", { class: "muted", text: "File" }), fileSelect])]) : null, body].filter(Boolean));
+      draw();
+    }).catch(function () { box.remove(); });
+    return section("Data", [box]);
+  }
+
+  // Horizontal bars for one column, biggest first (totals left out when there are parts to compare)
+  function bars(container, t, col, label) {
+    var rows = t.rows.filter(function (r) { return r[col] !== null && label(r); });
+    var parts = rows.filter(function (r) { return !/^\s*(grand\s+)?total\b|^all\b/i.test(label(r)); });
+    if (parts.length >= 2) rows = parts;
+    rows = rows.slice().sort(function (a, b) { return b[col] - a[col]; });
+    var shown = rows.slice(0, 15);
+    var max = Math.max.apply(null, shown.map(function (r) { return Math.abs(r[col]); })) || 1;
+    var fmt = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2, notation: max >= 1e7 ? "compact" : "standard" });
+    container.classList.remove("chart");
+    container.replaceChildren(el("div", { class: "td-bars", role: "list", "aria-label": t.columns[col].name }, shown.map(function (r) {
+      return el("div", { class: "td-bar", role: "listitem" }, [
+        el("span", { class: "td-bar-label", text: label(r), title: label(r) }),
+        el("span", { class: "td-bar-track" }, [el("i", { style: "width:" + Math.max(1, (Math.abs(r[col]) / max) * 100).toFixed(1) + "%" + (r[col] < 0 ? ";background:var(--fu-negative)" : "") })]),
+        el("span", { class: "td-bar-value", text: fmt.format(r[col]) }),
+      ]);
+    })));
+    if (rows.length > 15) container.append(el("p", { class: "muted small", text: "The 15 largest of " + rows.length + ". All of them are in the table below." }));
+  }
+
+  function dataTable(t) {
+    var fmt = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
+    return el("details", { class: "data-table" }, [
+      el("summary", { text: "View as table" }),
+      el("div", { class: "td-scroll" }, [el("table", {}, [
+        el("thead", {}, [el("tr", {}, t.columns.map(function (c) { return el("th", { text: c.name }); }))]),
+        el("tbody", {}, t.rows.map(function (r) { return el("tr", {}, r.map(function (v, i) { return el("td", { class: t.columns[i].numeric ? "num" : "", text: v === null ? "" : t.columns[i].numeric ? fmt.format(v) : v }); })); })),
+      ])]),
     ]);
   }
 
@@ -119,7 +216,7 @@
       K.papers.datasetMeta(d) ? el("p", { class: "paper-meta", text: K.papers.datasetMeta(d) }) : null,
       el("div", { class: "badges" }, badges),
       el("div", { class: "paper-actions" }, actions.filter(Boolean)),
-      d.source === "worldbank" ? worldbankData(d) : null,
+      d.hasSeries ? seriesData(d) : d.preview ? tableData(d) : null,
       section("Description", [d.description ? el("p", { class: "abstract-text pre", text: d.description }) : el("p", { class: "muted", text: "The source gives no description." })]),
       d.methodology ? section("Methodology", [el("p", { class: "abstract-text pre", text: d.methodology })]) : null,
       d.limitation ? section("Limitations", [el("p", { class: "abstract-text pre", text: d.limitation })]) : null,

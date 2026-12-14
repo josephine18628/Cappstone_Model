@@ -121,8 +121,46 @@
       el("a", { class: "paper-title", href: datasetUrl(d.id), text: d.title }),
       datasetMeta(d) ? el("p", { class: "paper-meta", text: datasetMeta(d) }) : null,
       d.description ? el("p", { class: "paper-abstract", text: d.description }) : null,
+      d.source === "ghana" && d.preview ? glimpse(d) : null,
       el("div", { class: "paper-foot" }, [el("div", { class: "badges" }, badges), el("div", { class: "card-actions" }, actions)]),
     ]);
+  }
+
+  // A first look at a Ghana Open Data table in the search results: the trend, or the largest items
+  function glimpse(d) {
+    var box = el("a", { class: "ds-glimpse", href: datasetUrl(d.id), "aria-label": "Chart of " + d.title });
+    fetch("/data/ghana/" + encodeURIComponent(d.key || d.id.split(":")[1]) + ".json").then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
+      var t = data && data.tables[0];
+      if (!t) { box.remove(); return; }
+      var labelAt = t.columns.findIndex(function (c) { return !c.numeric; });
+      var nums = t.columns.map(function (c, i) { return c.numeric ? i : -1; }).filter(function (i) { return i >= 0; });
+      var fmt = new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 });
+      var pts = null, caption = "";
+      if (t.shape === "years-across") {
+        var years = nums.filter(function (i) { return t.columns[i].year; });
+        var row = t.rows.filter(function (r) { return years.filter(function (i) { return r[i] !== null; }).length >= 2; })[0];
+        if (row) { var by = {}; years.forEach(function (i) { if (row[i] !== null) by[t.columns[i].year] = row[i]; }); pts = Object.keys(by).map(Number).sort().map(function (y) { return [y, by[y]]; }); caption = row[labelAt] || ""; }
+      } else if (t.shape === "years-down") {
+        pts = t.rows.map(function (r) { return [Number(String(r[labelAt]).slice(0, 4)), r[nums[0]]]; }).filter(function (p) { return Number.isFinite(p[0]) && p[1] !== null; });
+        caption = t.columns[nums[0]].name;
+      }
+      if (pts && pts.length >= 2) {
+        var x0 = pts[0][0], x1 = pts[pts.length - 1][0], ys = pts.map(function (p) { return p[1]; }), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+        var X = function (x) { return 2 + ((x - x0) / ((x1 - x0) || 1)) * 156; }, Y = function (y) { return 34 - ((y - y0) / ((y1 - y0) || 1)) * 30; };
+        box.innerHTML = '<svg viewBox="0 0 160 38" class="ds-spark" aria-hidden="true"><path d="' + pts.map(function (p, i) { return (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1); }).join(" ") + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        box.append(el("span", { class: "ds-glimpse-text" }, [el("b", { text: String(caption).slice(0, 60) }), el("span", { class: "muted small", text: x0 + "–" + x1 + " · " + fmt.format(pts[pts.length - 1][1]) + " in " + x1 })]));
+        return;
+      }
+      // Categories: the four largest
+      var col = nums[0];
+      var top = t.rows.filter(function (r) { return r[col] !== null && r[labelAt] && !/^\s*(grand\s+)?total\b/i.test(r[labelAt]); }).sort(function (a, b) { return b[col] - a[col]; }).slice(0, 4);
+      if (!top.length) { box.remove(); return; }
+      var max = Math.abs(top[0][col]) || 1;
+      box.append(el("span", { class: "ds-glimpse-bars" }, top.map(function (r) {
+        return el("span", { class: "ds-gbar" }, [el("span", { class: "ds-gbar-label", text: r[labelAt] }), el("span", { class: "ds-gbar-track" }, [el("i", { style: "width:" + Math.max(2, Math.abs(r[col]) / max * 100).toFixed(0) + "%" })]), el("span", { class: "ds-gbar-value", text: fmt.format(r[col]) })]);
+      })), el("span", { class: "muted small ds-glimpse-col", text: t.columns[col].name }));
+    }).catch(function () { box.remove(); });
+    return box;
   }
 
   // Library items can be papers or datasets
@@ -211,6 +249,7 @@
   }
 
   K.papers = {
+    glimpse: glimpse,
     loadLibrary: loadLibrary,
     paperCard: paperCard,
     paperUrl: paperUrl,

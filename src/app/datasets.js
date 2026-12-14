@@ -9,11 +9,11 @@
   var results = document.querySelector(".results");
 
   var SOURCES = [
-    ["worldbank", "World Bank"], ["kaggle", "Kaggle"], ["huggingface", "Hugging Face"], ["zenodo", "Zenodo"],
+    ["worldbank", "World Bank"], ["imf", "IMF"], ["ghana", "Ghana Open Data"], ["kaggle", "Kaggle"], ["huggingface", "Hugging Face"], ["zenodo", "Zenodo"],
     ["dataverse", "Harvard Dataverse"], ["figshare", "Figshare"], ["datacite", "DataCite"], ["datagov", "Data.gov"],
   ];
   var SLOW = ["dataverse", "datacite", "huggingface", "datagov"];
-  var EXAMPLES = ["malaria incidence", "maternal mortality", "crop yields Africa", "air quality", "mobile money adoption", "student performance"];
+  var EXAMPLES = ["malaria incidence", "inflation", "maternal mortality", "road accidents Ghana", "crop yields Africa", "mobile money adoption", "student performance"];
   var params = new URLSearchParams(location.search);
   var selected = new Set((params.get("sources") || "").split(",").filter(Boolean));
 
