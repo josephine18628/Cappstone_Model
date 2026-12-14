@@ -13,6 +13,9 @@ migrations_dir = "migrations"
 TURNSTILE_HOSTNAMES = "kowari.visiostudioworks.com"
 # People who can open the admin dashboard (/admin), comma-separated
 ADMIN_EMAILS = "andybeatquarcoo@gmail.com"
+# The Kowari GitHub App (public values; its client secret is the GITHUB_APP_CLIENT_SECRET secret)
+GITHUB_APP_CLIENT_ID = ""
+GITHUB_APP_SLUG = ""
 
 # Private mail Worker (mailer/) that sends invites from kowari@visiostudioworks.com
 [[services]]

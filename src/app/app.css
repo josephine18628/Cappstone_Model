@@ -2677,3 +2677,67 @@ html[data-theme="dark"] { --tex-cmd: #c4b5fd; --tex-kw: #67e8f9; --tex-atom: #93
 .status-ms { text-align: right; font-variant-numeric: tabular-nums; }
 .icon-btn.spinning .i { animation: guide-spin 0.9s linear infinite; }
 @media (max-width: 640px) { .status-row { grid-template-columns: 10px minmax(0, 1fr) 32px; } .status-state, .status-ms { display: none; } .status-summary { grid-template-columns: repeat(2, 1fr); } }
+
+/* ---------- project Code tab (GitHub) ---------- */
+.code-tab { display: flex; flex-direction: column; gap: 12px; }
+.code-card { display: flex; flex-direction: column; gap: 14px; }
+.code-hero { display: flex; gap: 16px; align-items: flex-start; }
+.code-hero h2 { margin: 0 0 4px; font-size: 18px; }
+.code-hero p { margin: 0 0 8px; }
+.code-hero-icon, .code-head-icon { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 12px; background: var(--fu-ink); color: var(--fu-surface); }
+.code-hero-icon .i, .code-head-icon .i { width: 22px; height: 22px; }
+.code-head-icon { width: 36px; height: 36px; border-radius: 10px; }
+.code-head-icon .i { width: 18px; height: 18px; }
+.code-setup { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+@media (max-width: 860px) { .code-setup { grid-template-columns: 1fr; } }
+.code-create, .code-link { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 14px; background: var(--fu-sunken); box-shadow: inset 0 0 0 1px var(--fu-line); }
+.code-create h3, .code-link h3 { margin: 0; font-size: 15px; }
+.code-create p, .code-link p { margin: 0; }
+.code-create .input input { font-family: var(--fu-font-mono); font-size: 13.5px; }
+.check-row { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+.code-repos { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; max-height: 300px; overflow: auto; }
+.code-repo { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 8px 10px; border: 0; border-radius: 10px; background: var(--fu-surface); box-shadow: inset 0 0 0 1px var(--fu-line); font: inherit; text-align: left; cursor: pointer; color: var(--fu-body); }
+.code-repo:hover { box-shadow: inset 0 0 0 1px var(--fu-line-strong); }
+.code-repo-name { display: flex; align-items: center; gap: 8px; }
+.code-repo-name b { font-family: var(--fu-font-mono); font-size: 13px; color: var(--fu-ink); }
+.code-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.code-head-text { display: flex; flex-direction: column; min-width: 0; }
+.code-repo-link { font-family: var(--fu-font-mono); font-weight: 600; font-size: 15px; color: var(--fu-ink); text-decoration: none; overflow-wrap: anywhere; }
+.code-repo-link:hover { text-decoration: underline; }
+.code-main { border-radius: 14px; box-shadow: inset 0 0 0 1px var(--fu-line); overflow: hidden; }
+.code-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 10px 14px; border-bottom: 1px solid var(--fu-line); background: var(--fu-sunken); font-family: var(--fu-font-mono); font-size: 13px; }
+.code-crumbs .link-btn { font-family: inherit; }
+.code-entries { margin: 0; padding: 0; list-style: none; }
+.code-entries li + li { border-top: 1px solid var(--fu-line); }
+.code-entry { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; padding: 8px 14px; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; color: var(--fu-body); }
+.code-entry:hover { background: var(--fu-hover); }
+.code-entry-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; }
+.code-entry-icon .i { width: 16px; height: 16px; }
+.code-entry-icon.folder { color: var(--fu-accent-text); }
+.code-readme { border-top: 1px solid var(--fu-line); padding: 12px 16px; }
+.code-file-name { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 8px; font-weight: 600; font-size: 13px; font-family: var(--fu-font-mono); color: var(--fu-ink); }
+.code-readme-text { margin: 0; white-space: pre-wrap; font-family: var(--fu-font); font-size: 14px; line-height: 1.6; color: var(--fu-body); max-height: 420px; overflow: auto; }
+.code-file-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--fu-line); }
+.code-view { overflow: auto; max-height: 640px; background: var(--fu-surface); }
+.code-view ol { margin: 0; padding: 8px 0; counter-reset: line; list-style: none; font-family: var(--fu-font-mono); font-size: 12.5px; line-height: 1.6; }
+.code-view li { counter-increment: line; padding: 0 16px 0 0; white-space: pre; color: var(--fu-ink); }
+.code-view li::before { content: counter(line); display: inline-block; width: 44px; margin-right: 14px; padding-right: 8px; text-align: right; color: var(--fu-faint); border-right: 1px solid var(--fu-line); user-select: none; }
+.code-edit { display: flex; flex-direction: column; }
+.code-editor { min-height: 420px; padding: 12px 16px; border: 0; border-bottom: 1px solid var(--fu-line); background: var(--fu-surface); color: var(--fu-ink); font-family: var(--fu-font-mono); font-size: 13px; line-height: 1.6; resize: vertical; tab-size: 2; outline: none; white-space: pre; overflow-wrap: normal; overflow-x: auto; }
+.code-path { flex: 1; min-width: 200px; max-width: 520px; }
+.code-path input { font-family: var(--fu-font-mono); }
+.code-commit-row { display: flex; gap: 8px; padding: 10px 12px 4px; }
+.code-commit-row .input { flex: 1; margin: 0; }
+.code-edit > p { margin: 0; padding: 0 12px 10px; }
+.code-commits h3 { margin: 0 0 6px; font-size: 14px; }
+.code-commit-list { margin: 0; padding: 0; list-style: none; }
+.code-commit-list li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--fu-line); }
+.code-commit-list li:first-child { border-top: 0; }
+.code-commit-msg { color: var(--fu-ink); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; }
+.code-commit-msg:hover { text-decoration: underline; }
+.feed-dot.k-commit { background: var(--fu-ink); }
+@media (max-width: 640px) { .code-commit-list li { grid-template-columns: 22px minmax(0, 1fr); } .code-commit-list li > :nth-child(n+3) { display: none; } }
+/* settings: GitHub */
+.gh-who { display: flex; align-items: center; gap: 12px; }
+.gh-who > div { display: flex; flex-direction: column; }
+.github-card[hidden] { display: none; }

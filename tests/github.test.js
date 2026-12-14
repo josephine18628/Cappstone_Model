@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { searchRepos, relevant, cleanQuery, GitHubError, githubToken, hasGitHubToken } from "../lib/github.js";
+import { searchRepos, relevant, cleanQuery, GitHubError, githubToken, hasGitHubToken, queryTries } from "../lib/github.js";
 import { validateIdeas } from "../lib/ideas/brief.js";
 import { Corpus, checkBuiltBefore, humanise, synthUser, onTopic } from "../lib/ideas/agent.js";
 import { planSystem, synthSystem, AGENT_TOOLS } from "../lib/ideas/prompts.js";
@@ -19,6 +19,14 @@ function withGitHub(handler, fn) {
   return fn(asked).finally(() => { globalThis.fetch = real; });
 }
 const ok = (items) => new Response(JSON.stringify({ total_count: items.length, items }), { status: 200 });
+
+test("shortened queries keep the specific words, never only generic ones", () => {
+  assert.deepEqual(queryTries("offline android mobile money sms inventory Ghana"), [
+    "offline android mobile money sms inventory", "money sms inventory Ghana", "money sms inventory", "money sms",
+  ]);
+  assert.deepEqual(queryTries("offline android mobile app"), [], "nothing specific to search for");
+  assert.deepEqual(queryTries("Twi speech recognition"), ["Twi speech recognition", "Twi speech"]);
+});
 
 test("the token is found whatever its capitalisation", () => {
   assert.equal(githubToken({ GITHUB_TOKEN: "a" }), "a");

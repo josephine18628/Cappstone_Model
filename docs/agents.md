@@ -31,6 +31,7 @@ the Agents page shows these instructions, creates personal access tokens (shown 
 | You | `get_me` |
 | Documents | `list_templates`, `list_documents`, `create_document`, `read_document`, `write_document`, `replace_text`, `add_image`, `add_diagram_to_document`, `update_document`, `save_version`, `document_history` |
 | LaTeX | `write_latex_file`, `compile_latex` (plus `create_document` with `latex-ashesi`, `latex-ieee` or `latex-article`, and `read_document` with `file`) |
+| GitHub | `project_repo`, `create_project_repo`, `list_repo_files`, `read_repo_file`, `write_repo_files` (as the person, with their own GitHub connection) |
 | Research | `search_papers`, `get_paper` (with `read_full_text`: conclusion, future work and limitations from HTML, CORE, PDF or OCR), `search_datasets`, `get_dataset`, `search_github` (projects already built on GitHub) |
 | Library | `list_library`, `save_paper`, `create_collection` |
 | Projects | `list_projects`, `get_project`, `create_project`, `update_project`, `list_milestones`, `create_milestone`, `update_milestone` |

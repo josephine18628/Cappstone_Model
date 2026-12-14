@@ -288,6 +288,12 @@
   function recent(items, ctx) {
     if (!items.length) return el("p", { class: "muted small", text: "Nothing yet." });
     return el("ol", { class: "pm-feed" }, items.slice(0, 10).map(function (a) {
+      // GitHub: "created the repository owner/name", "committed “Fix login” (3 files)"
+      if (a.kind === "repo" || a.kind === "commit") {
+        var d = a.detail || {};
+        var label = a.kind === "repo" ? (d.action || "linked") + " the repository " + (d.repo || "") : "committed “" + String(d.message || "changes").split("\n")[0].slice(0, 70) + "”" + (d.files > 1 ? " (" + d.files + " files)" : d.path ? " to " + d.path : "");
+        return el("li", {}, [el("span", { class: "feed-dot k-commit" }), el("p", {}, [el("b", { text: a.actor }), " ", d.url ? el("a", { href: d.url, target: "_blank", rel: "noopener noreferrer", class: "feed-task", text: label }) : label]), el("span", { class: "muted small", text: ctx.ago(a.at) })]);
+      }
       var title = a.title || (a.detail && a.detail.title) || "a task";
       var name = el(a.taskId && a.title ? "button" : "span", { class: "feed-task", type: a.taskId && a.title ? "button" : null, text: title });
       if (a.taskId && a.title) name.addEventListener("click", function () { ctx.openTask(a.taskId); });

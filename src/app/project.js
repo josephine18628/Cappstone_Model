@@ -16,7 +16,7 @@
   STATUS.forEach(function (s) { STATUS_LABEL[s.id] = s.label; });
   var PRIORITY = { none: "No priority", low: "Low", medium: "Medium", high: "High", urgent: "Urgent" };
   // [id, label, icon, feature]: tabs for features switched off on this account are hidden
-  var ALL_TABS = [["overview", "Overview", "grid"], ["board", "Board", "kanban", "tasks"], ["list", "List", "rows", "tasks"], ["timeline", "Timeline", "gantt", "tasks"], ["calendar", "Calendar", "cal", "tasks"], ["messages", "Messages", "chat", "messages"], ["notes", "Notes", "note", "notes"], ["workspace", "Docs & research", "doc"]];
+  var ALL_TABS = [["overview", "Overview", "grid"], ["board", "Board", "kanban", "tasks"], ["list", "List", "rows", "tasks"], ["timeline", "Timeline", "gantt", "tasks"], ["calendar", "Calendar", "cal", "tasks"], ["messages", "Messages", "chat", "messages"], ["notes", "Notes", "note", "notes"], ["code", "Code", "code", "github"], ["workspace", "Docs & research", "doc"]];
   var TABS = ALL_TABS;
   function hashTab() { return location.hash.slice(1).split("/")[0]; }
 
@@ -200,6 +200,7 @@
     var taskView = ["board", "list", "timeline", "calendar"].indexOf(state.tab) > -1;
     if (state.tab !== "messages" && window.KowariMessages) window.KowariMessages.leave();
     if (state.tab !== "notes" && window.KowariNotes) window.KowariNotes.leave();
+    if (state.tab !== "code" && window.KowariCode) window.KowariCode.leave();
     var f = state.filters;
     var bar = el("div", { class: "pw-toolbar" }, [tabs]);
     if (!taskView) return bar;
@@ -263,6 +264,7 @@
     if (state.tab === "workspace") return viewEl.replaceChildren(workspace());
     if (state.tab === "messages") return viewEl.replaceChildren(window.KowariMessages.view(ctx));
     if (state.tab === "notes") return viewEl.replaceChildren(window.KowariNotes.view(ctx));
+    if (state.tab === "code") return viewEl.replaceChildren(window.KowariCode.view(ctx));
     viewEl.replaceChildren(V[state.tab](tasks, ctx));
   }
 
