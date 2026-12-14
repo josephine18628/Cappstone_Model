@@ -1,5 +1,5 @@
 // PDF export: render the document to print HTML and lay it out in pages with Paged.js, then print to PDF.
-import { readState, renderPrintHtml } from "/app/editor/main.js?v=ced133fdgyw";
+import { readState, renderPrintHtml } from "/app/editor/main.js?v=19c6f92khtd";
 import { Previewer } from "https://cdn.jsdelivr.net/npm/pagedjs@0.4.3/dist/paged.esm.js";
 
 const id = new URLSearchParams(location.search).get("id") || "";
@@ -27,7 +27,7 @@ async function run() {
   const previewer = new Previewer();
   const fragment = document.createElement("template");
   fragment.innerHTML = content.outerHTML;
-  const flow = await previewer.preview(fragment.content, ["/app/print.css?v=ced133fdgyw"], document.querySelector("#pages"));
+  const flow = await previewer.preview(fragment.content, ["/app/print.css?v=19c6f92khtd"], document.querySelector("#pages"));
   status.textContent = `${flow.total} page${flow.total === 1 ? "" : "s"} ready. Choose “Save as PDF” in the print window.`;
   printBtn.disabled = false;
 }
