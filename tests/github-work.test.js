@@ -117,6 +117,7 @@ test("administration: repository details, topics and inviting a collaborator", a
   const out = await updateRepo("t", "ama/twi-tutor", { description: "Twi tutor", homepage: "https://twi.example", topics: ["Capstone Project", "ASR!"] });
   assert.deepEqual(out, { description: "Twi tutor", homepage: "https://twi.example", topics: ["capstone-project", "asr"] });
   await assert.rejects(updateRepo("t", "ama/twi-tutor", { homepage: "javascript:alert(1)" }), /http/);
+  routes[`GET /users/kofi-gh`] = () => [200, { login: "kofi-gh" }];
   routes[`PUT ${R}/collaborators/kofi-gh`] = (b) => [201, { id: 9, permissions: b.permission }];
   assert.deepEqual(await addCollaborator("t", "ama/twi-tutor", "kofi-gh"), { invited: true, alreadyCollaborator: false, username: "kofi-gh" });
   assert.equal(calls.at(-1).body.permission, "push");
@@ -187,4 +188,8 @@ test("repository settings: details, pending invitations, cancelling one, and a u
   assert.deepEqual(await cancelInvitation("t", "ama/twi-tutor", 5), { ok: true });
   await assert.rejects(cancelInvitation("t", "ama/twi-tutor", 6), /already accepted or cancelled/);
   await assert.rejects(addCollaborator("t", "ama/twi-tutor", "nobody-here-123"), /no GitHub account called “nobody-here-123”/);
+  assert.ok(!calls.some((c) => c.key === `PUT ${R}/collaborators/nobody-here-123`), "no invitation is attempted for an unknown account");
+  routes[`GET /users/ama`] = () => [200, { login: "ama" }];
+  routes[`PUT ${R}/collaborators/ama`] = () => [422, { message: "Repository owner cannot be a collaborator" }];
+  await assert.rejects(addCollaborator("t", "ama/twi-tutor", "ama"), /owns this repository, so they already have full access/);
 });
