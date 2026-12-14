@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Document | Kowari</title>
   <link rel="shortcut icon" type="image/svg+xml" href="/assets/images/logos/favicon.svg">
-  <link rel="stylesheet" href="/app/loopo.css?v=ef32897w5g2">
-  <link rel="stylesheet" href="/app/app.css?v=ef32897w5g2">
+  <link rel="stylesheet" href="/app/loopo.css?v=01f50c453ob">
+  <link rel="stylesheet" href="/app/app.css?v=01f50c453ob">
 </head>
 <body>
   <div class="app loading" data-page="documents" data-title="Document" data-sidebar="collapsed">
@@ -19,6 +19,7 @@
             <span class="doc-status" aria-live="polite">Connecting…</span>
           </div>
           <div class="peers" aria-label="People in this document"></div>
+          <button class="xd-btn" type="button" data-reviews hidden><svg class="i"><use href="#i-review"/></svg>Reviews</button>
           <button class="xd-btn" type="button" data-toggle="history" aria-pressed="false"><span data-icon="history"></span>History</button>
           <a class="xd-btn primary" data-export target="_blank" rel="noopener"><span data-icon="pdf"></span>Export PDF</a>
         </header>
@@ -55,7 +56,8 @@
       </main>
     </div>
   </div>
-  <script src="/app/shell.js?v=ef32897w5g2"></script>
-  <script type="module" src="/app/doc.js?v=ef32897w5g2"></script>
+  <script src="/app/shell.js?v=01f50c453ob"></script>
+  <script src="/app/review-panel.js?v=01f50c453ob"></script>
+  <script type="module" src="/app/doc.js?v=01f50c453ob"></script>
 </body>
 </html>

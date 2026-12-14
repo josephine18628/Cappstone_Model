@@ -2,6 +2,7 @@
 // Authenticated with a bearer token (OAuth for connector apps, or a personal token from Settings).
 import { handleMessage } from "../lib/mcp/server.js";
 import { userFromBearer, touchToken } from "../lib/agents.js";
+import { featuresFor } from "../lib/features.js";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -34,8 +35,10 @@ export async function onRequest({ request, env, waitUntil }) {
   } catch {
     return reply({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, 400);
   }
+  const features = await featuresFor(env, auth.user);
+  if (!features.agents) return reply({ jsonrpc: "2.0", id: null, error: { code: -32003, message: "Agents (MCP) aren't available on this Kowari account." } }, 403);
   if (waitUntil) waitUntil(touchToken(env, auth.token).catch(() => {}));
-  const ctx = { env, user: auth.user, token: auth.token, agentName: auth.token.name, waitUntil };
+  const ctx = { env, user: auth.user, token: auth.token, agentName: auth.token.name, waitUntil, features };
   if (Array.isArray(body)) {
     if (!body.length) return reply({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Empty batch" } }, 400);
     const out = (await Promise.all(body.slice(0, 20).map((m) => handleMessage(ctx, m)))).filter(Boolean);

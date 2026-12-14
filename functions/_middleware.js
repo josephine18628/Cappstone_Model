@@ -3,6 +3,15 @@
 import { json, getSessionUser } from "../lib/auth.js";
 import { isAdmin } from "../lib/admin.js";
 import { wellKnown } from "../lib/oauth-meta.js";
+import { gateFor, featuresFor, FEATURE_NAMES } from "../lib/features.js";
+
+// Feature gating: is the feature behind this path switched on for this person?
+async function blocked(env, user, path) {
+  const feature = gateFor(path);
+  if (!feature || !user) return null;
+  const features = await featuresFor(env, user);
+  return features[feature] ? null : feature;
+}
 
 // Record activity for the admin dashboard, at most every 10 minutes per person, off the request's critical path
 function touch(env, user, waitUntil) {
@@ -14,7 +23,7 @@ function touch(env, user, waitUntil) {
 const APP_PAGES = ["/dashboard", "/research", "/paper", "/reader", "/library", "/datasets", "/dataset", "/team", "/projects", "/milestones", "/settings", "/documents", "/doc", "/doc-print", "/file", "/onboarding", "/resources", "/diagram", "/ideas", "/project", "/admin", "/form-builder", "/form", "/connect", "/tex"];
 const PROTECTED = new Set(APP_PAGES.flatMap((p) => [p, `${p}.html`]));
 // API routes that need a signed-in user; handlers read it from data.user
-const PRIVATE_API = ["/api/papers/", "/api/datasets/", "/api/library/", "/api/library", "/api/team", "/api/projects", "/api/milestones", "/api/account", "/api/documents", "/api/files", "/api/schools", "/api/onboarding", "/api/diagrams", "/api/ideas", "/api/voice", "/api/admin", "/api/forms", "/api/oauth", "/api/tasks", "/api/messages"];
+const PRIVATE_API = ["/api/papers/", "/api/datasets/", "/api/library/", "/api/library", "/api/team", "/api/projects", "/api/milestones", "/api/account", "/api/documents", "/api/files", "/api/schools", "/api/onboarding", "/api/diagrams", "/api/ideas", "/api/voice", "/api/admin", "/api/forms", "/api/oauth", "/api/tasks", "/api/messages", "/api/notes", "/api/reviews", "/api/review-tags"];
 const GUEST_ONLY = new Set(["/login", "/login.html", "/signup", "/signup.html"]);
 // Accounts live on the custom domain; Turnstile only accepts tokens issued there
 const CANONICAL_HOST = "kowari.visiostudioworks.com";
@@ -38,6 +47,8 @@ export async function onRequest({ request, env, next, data, waitUntil }) {
     data.user = await getSessionUser(request, env);
     if (!data.user) return json({ error: "Please log in again." }, 401);
     touch(env, data.user, waitUntil);
+    const off = await blocked(env, data.user, path);
+    if (off) return json({ error: `${FEATURE_NAMES[off]} isn't available on your account yet.`, feature: off }, 403);
     return next();
   }
 
@@ -63,6 +74,8 @@ export async function onRequest({ request, env, next, data, waitUntil }) {
     // The admin area is only for people listed in ADMIN_EMAILS
     if (user && ["/admin", "/admin.html", "/form-builder", "/form-builder.html"].includes(path) && !isAdmin(env, user)) return Response.redirect(new URL("/dashboard", url).toString(), 302);
     touch(env, user, waitUntil);
+    const off = isProtected && user && user.onboarded_at ? await blocked(env, user, path) : null;
+    if (off) return Response.redirect(new URL(`/dashboard?unavailable=${off}`, url).toString(), 302);
   }
 
   const response = await next();

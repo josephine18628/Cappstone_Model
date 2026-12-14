@@ -19,10 +19,10 @@ export async function onRequestGet({ env, data, params }) {
   const [owner, people, docs, files, diagrams, collections, milestones, chat] = await Promise.all([
     env.DB.prepare("SELECT id, name, email, avatar_style, avatar_seed FROM users WHERE id = ?").bind(p.owner_id).first(),
     env.DB.prepare(
-      `SELECT pm.email, u.id, u.name, u.avatar_style, u.avatar_seed FROM project_members pm
+      `SELECT pm.email, pm.role AS project_role, u.id, u.name, u.avatar_style, u.avatar_seed FROM project_members pm
        LEFT JOIN users u ON u.email = pm.email WHERE pm.project_id = ? ORDER BY pm.added_at`
     ).bind(id).all(),
-    env.DB.prepare("SELECT d.id, d.title, d.template, d.updated_at, u.name AS editor FROM documents d LEFT JOIN users u ON u.id = d.last_edited_by WHERE d.project_id = ? ORDER BY d.updated_at DESC").bind(id).all(),
+    env.DB.prepare("SELECT d.id, d.title, d.template, d.updated_at, u.name AS editor FROM documents d LEFT JOIN users u ON u.id = d.last_edited_by WHERE d.project_id = ? AND d.template NOT LIKE 'note-%' ORDER BY d.updated_at DESC").bind(id).all(),
     env.DB.prepare("SELECT id, name, kind, size, created_at, updated_at FROM files WHERE project_id = ? ORDER BY COALESCE(updated_at, created_at) DESC").bind(id).all(),
     env.DB.prepare("SELECT id, title, type, updated_at, svg IS NOT NULL AS has_preview FROM diagrams WHERE project_id = ? ORDER BY updated_at DESC").bind(id).all(),
     env.DB.prepare("SELECT id, name, description, user_id FROM collections WHERE project_id = ? ORDER BY created_at").bind(id).all(),
@@ -35,10 +35,10 @@ export async function onRequestGet({ env, data, params }) {
   return json({
     project: {
       id, title: p.title, description: p.description, stage: p.stage, track: p.track || null, idea: parse(p.idea, null),
-      createdAt: p.created_at, updatedAt: p.updated_at, role: access.role, ideaChatId: chat ? chat.id : null,
+      createdAt: p.created_at, updatedAt: p.updated_at, role: access.role, supervisor: Boolean(access.supervisor), ideaChatId: chat ? chat.id : null,
     },
     owner: owner ? { name: owner.name, email: owner.email, avatar: avatarOf(owner) } : null,
-    members: people.results.map((m) => ({ email: m.email, name: m.name || null, avatar: m.id ? avatarOf(m) : null })),
+    members: people.results.map((m) => ({ email: m.email, name: m.name || null, avatar: m.id ? avatarOf(m) : null, role: m.project_role || "member" })),
     documents: docs.results.map((d) => ({ id: d.id, title: d.title, template: d.template, updatedAt: d.updated_at, lastEditedBy: d.editor })),
     files: files.results.map((f) => ({ id: f.id, name: f.name, kind: f.kind, size: f.size, updatedAt: f.updated_at || f.created_at })),
     diagrams: diagrams.results.map((d) => ({ id: d.id, title: d.title, type: d.type, updatedAt: d.updated_at, hasPreview: Boolean(d.has_preview) })),

@@ -12,9 +12,9 @@ export async function onRequestGet({ env, data }) {
      JOIN users u ON u.id = d.owner_id
      LEFT JOIN projects p ON p.id = d.project_id
      LEFT JOIN users e ON e.id = d.last_edited_by
-     WHERE d.owner_id = ?1 OR (d.project_id IS NOT NULL AND EXISTS (
+     WHERE d.template NOT LIKE 'note-%' AND (d.owner_id = ?1 OR (d.project_id IS NOT NULL AND EXISTS (
        SELECT 1 FROM project_members pm JOIN team_members t ON t.owner_id = d.owner_id AND t.member_id = ?1
-       WHERE pm.project_id = d.project_id AND pm.email = ?2))
+       WHERE pm.project_id = d.project_id AND pm.email = ?2)))
      ORDER BY d.updated_at DESC`
   ).bind(me.id, me.email).all();
   return json({

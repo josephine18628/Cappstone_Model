@@ -12,6 +12,7 @@ const files = [
   join(root, "app/doc.js"),
   join(root, "app/doc-print.js"),
   join(root, "app/tex-page.js"),
+  join(root, "app/project-notes.js"),
 ];
 let changed = 0;
 for (const file of files) {

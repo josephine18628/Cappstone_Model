@@ -39,6 +39,13 @@
   }
   try { if (localStorage.getItem("kowari-setup-done") === "1") finishSetup(false); } catch (e) {}
 
+  // Steps for features switched off on this account don't apply: count them as done
+  K.user.then(function (user) {
+    var f = (user && user.features) || {};
+    var STEP_FEATURE = { idea: "ideas", research: "research", proposal: "documents", team: "team" };
+    Object.keys(STEP_FEATURE).forEach(function (step) { if (f[STEP_FEATURE[step]] === false) markDone(step); });
+  });
+
   K.api("/api/team").then(function (team) {
     var people = 1 + team.members.length;
     document.querySelector('[data-kpi="team"]').textContent = String(people);

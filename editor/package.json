@@ -3,7 +3,7 @@
   "private": true,
   "description": "Bundles the document editor (Tiptap + Yjs) into src/app/editor/",
   "scripts": {
-    "build": "esbuild main.js tex.js --bundle --format=esm --splitting --minify --target=es2020 --outdir=../src/app/editor --entry-names=[name] --chunk-names=chunks/[name]-[hash]"
+    "build": "esbuild main.js tex.js notes.js --bundle --format=esm --splitting --minify --target=es2020 --outdir=../src/app/editor --entry-names=[name] --chunk-names=chunks/[name]-[hash]"
   },
   "dependencies": {
     "@codemirror/autocomplete": "6.20.4",

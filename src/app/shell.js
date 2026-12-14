@@ -51,6 +51,27 @@
     shield: '<path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>',
     shapes: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><circle cx="17" cy="7" r="3.5"/><path d="M12 13.5l4.5 7.5h-9z"/>',
     upload: '<path d="M12 16V5M7 10l5-5 5 5M5 20h14"/>',
+    note: '<path d="M15.5 3.5H6a2.5 2.5 0 0 0-2.5 2.5v12A2.5 2.5 0 0 0 6 20.5h12a2.5 2.5 0 0 0 2.5-2.5V8.5z"/><path d="M15 3.5V9h5.5"/>',
+    sticky: '<path d="M4 4h16v10l-6 6H4z"/><path d="M14 20v-6h6"/>',
+    board: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21l4-4 4 4M7 13l3-3 2 2 4-4"/>',
+    pen: '<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7.5 18.5l-4 1 1-4z"/>',
+    marker: '<path d="M9 11l-5 5v4h4l5-5M14 5l5 5-6 6-5-5z"/>',
+    square: '<rect x="4" y="4" width="16" height="16" rx="2.5"/>',
+    circle: '<circle cx="12" cy="12" r="8.5"/>',
+    line: '<path d="M5 19L19 5"/>',
+    arrowup: '<path d="M5 19L19 5M10 5h9v9"/>',
+    type: '<path d="M5 7V5h14v2M12 5v14M9 19h6"/>',
+    eraser: '<path d="M20 20H8.5L4 15.5a2 2 0 0 1 0-2.8l8.7-8.7a2 2 0 0 1 2.8 0L20 8.5a2 2 0 0 1 0 2.8L11.5 20"/><path d="M9 9l6 6"/>',
+    hand: '<path d="M18 11V6.5a1.5 1.5 0 0 0-3 0V11M15 10V4.5a1.5 1.5 0 0 0-3 0V10M12 10V5.5a1.5 1.5 0 0 0-3 0V14"/><path d="M18 8.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-1.5a7 7 0 0 1-5.6-2.8L4 15.5a1.6 1.6 0 0 1 2.4-2L9 15"/>',
+    pointer: '<path d="M5 3.5l13 6.5-5.5 2-2 5.5z"/>',
+    undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+    redo: '<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
+    fit: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+    review: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 13l2 2 4-4"/>',
+    tag: '<path d="M3.5 12V4.5a1 1 0 0 1 1-1H12l8.5 8.5-8.5 8.5z"/><circle cx="8" cy="8" r="1.3"/>',
+    list: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
+    checklist: '<path d="M3.5 6l1.5 1.5L8 4.5M3.5 13l1.5 1.5L8 11.5M11 6h9.5M11 13h9.5M11 19.5h9.5"/>',
+    lock: '<rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/>',
     chart: '<path d="M4 20V4M4 20h16M8 16l4-5 3 3 5-7"/>',
     hf: '<circle cx="12" cy="12" r="9"/><path d="M8.5 10h.01M15.5 10h.01M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2"/>',
   };
@@ -71,16 +92,16 @@
   var NAV = [
     { title: "Workspace", items: [
       { page: "dashboard", href: "/dashboard", icon: "grid", label: "Overview" },
-      { page: "research", href: "/research", icon: "search", label: "Research" },
-      { page: "datasets", href: "/datasets", icon: "database", label: "Datasets" },
-      { page: "library", href: "/library", icon: "bookmark", label: "Library" },
-      { page: "projects", href: "/projects", icon: "folder", label: "Projects" },
+      { page: "research", href: "/research", icon: "search", label: "Research", feature: "research" },
+      { page: "datasets", href: "/datasets", icon: "database", label: "Datasets", feature: "datasets" },
+      { page: "library", href: "/library", icon: "bookmark", label: "Library", feature: "library" },
+      { page: "projects", href: "/projects", icon: "folder", label: "Projects", feature: "projects" },
       { page: "team", href: "/team", icon: "users", label: "Team" },
-      { page: "ideas", href: "/ideas", icon: "bulb", label: "Ideas" },
-      { page: "documents", href: "/documents", icon: "doc", label: "Documents" },
-      { page: "resources", href: "/resources", icon: "shapes", label: "Resources" },
+      { page: "ideas", href: "/ideas", icon: "bulb", label: "Ideas", feature: "ideas" },
+      { page: "documents", href: "/documents", icon: "doc", label: "Documents", feature: "documents" },
+      { page: "resources", href: "/resources", icon: "shapes", label: "Resources", feature: "diagrams" },
     ] },
-    { title: "Project", items: [{ page: "milestones", href: "/milestones", icon: "cal", label: "Milestones" }] },
+    { title: "Project", items: [{ page: "milestones", href: "/milestones", icon: "cal", label: "Milestones", feature: "projects" }] },
   ];
 
   function buildSidebar(active, collapsible) {
@@ -88,7 +109,7 @@
       var items = group.items.map(function (item) {
         if (!item.href) return '<a class="nav-item" aria-disabled="true">' + icon(item.icon) + '<span class="nav-label">' + item.label + '</span><span class="soon">Soon</span></a>';
         var on = item.page === active;
-        return '<a class="nav-item' + (on ? " active" : "") + '" href="' + item.href + '"' + (on ? ' aria-current="page"' : "") + ">" + icon(item.icon) + '<span class="nav-label">' + item.label + "</span></a>";
+        return '<a class="nav-item' + (on ? " active" : "") + '" href="' + item.href + '"' + (on ? ' aria-current="page"' : "") + (item.feature ? ' data-feature="' + item.feature + '"' : "") + ">" + icon(item.icon) + '<span class="nav-label">' + item.label + "</span></a>";
       }).join("");
       return '<nav class="nav-group"><span class="nav-title">' + group.title + "</span>" + items + "</nav>";
     }).join("");
@@ -236,6 +257,18 @@
         img.src = avatarUrl(user.avatar, 96);
         img.onload = function () { avatar.textContent = ""; avatar.appendChild(img); avatar.classList.add("has-img"); };
       }
+      // Feature gating: hide what this person can't use (the server enforces it too)
+      var features = user.features || {};
+      document.querySelectorAll("[data-feature]").forEach(function (node) {
+        var needs = node.getAttribute("data-feature").split(" ");
+        if (needs.some(function (f) { return features[f] === false; })) node.hidden = true;
+      });
+      // Arrived here because a feature is switched off for this account
+      var unavailable = new URLSearchParams(location.search).get("unavailable");
+      if (unavailable) {
+        toast("That part of Kowari isn't available on your account yet. Ask your admin if you need it.");
+        try { var u = new URL(location.href); u.searchParams.delete("unavailable"); history.replaceState(null, "", u); } catch (e) {}
+      }
       // Admins get a link to the admin dashboard
       if (user.isAdmin && !document.querySelector('.sidebar-foot a[href="/admin"]')) {
         var foot = document.querySelector(".sidebar-foot");
@@ -330,6 +363,11 @@
   });
   document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest(".cmdk-btn")) openPalette(); });
 
-  window.Kowari = { api: api, toast: toast, el: el, icon: icon, fileIcon: fileIcon, user: userPromise, avatarUrl: avatarUrl, avatarEl: avatarEl };
+  // For page scripts: can this person use a feature? (true until the user has loaded)
+  var featureCache = null;
+  userPromise.then(function (u) { featureCache = (u && u.features) || {}; });
+  function can(feature) { return !featureCache || featureCache[feature] !== false; }
+
+  window.Kowari = { api: api, toast: toast, el: el, icon: icon, fileIcon: fileIcon, user: userPromise, avatarUrl: avatarUrl, avatarEl: avatarEl, can: can };
   mount();
 })();

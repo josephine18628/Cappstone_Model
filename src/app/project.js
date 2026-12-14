@@ -15,10 +15,13 @@
   var STATUS_LABEL = {};
   STATUS.forEach(function (s) { STATUS_LABEL[s.id] = s.label; });
   var PRIORITY = { none: "No priority", low: "Low", medium: "Medium", high: "High", urgent: "Urgent" };
-  var TABS = [["overview", "Overview", "grid"], ["board", "Board", "kanban"], ["list", "List", "rows"], ["timeline", "Timeline", "gantt"], ["calendar", "Calendar", "cal"], ["messages", "Messages", "chat"], ["workspace", "Docs & research", "doc"]];
+  // [id, label, icon, feature]: tabs for features switched off on this account are hidden
+  var ALL_TABS = [["overview", "Overview", "grid"], ["board", "Board", "kanban", "tasks"], ["list", "List", "rows", "tasks"], ["timeline", "Timeline", "gantt", "tasks"], ["calendar", "Calendar", "cal", "tasks"], ["messages", "Messages", "chat", "messages"], ["notes", "Notes", "note", "notes"], ["workspace", "Docs & research", "doc"]];
+  var TABS = ALL_TABS;
+  function hashTab() { return location.hash.slice(1).split("/")[0]; }
 
   var state = {
-    tab: TABS.some(function (t) { return t[0] === location.hash.slice(1); }) ? location.hash.slice(1) : "overview",
+    tab: TABS.some(function (t) { return t[0] === hashTab(); }) ? hashTab() : "overview",
     work: null, // documents, papers, diagrams, files, idea (from /overview)
     data: null, // tasks, milestones, people, labels
     filters: { q: "", assignee: "", priority: "", label: "", mine: false },
@@ -140,6 +143,12 @@
     } catch (err) { K.toast(err.message); }
   }
 
+  // People changed (added, removed, new roles): fetch the project again
+  function reloadWork() {
+    api("/api/projects/" + encodeURIComponent(id) + "/overview").then(function (r) { state.work = r; redraw(); }).catch(function () {});
+    api("/api/projects/" + encodeURIComponent(id) + "/tasks").then(function (r) { state.data = r; redraw(); }).catch(function () {});
+  }
+
   // ---------- header ----------
   function header() {
     var w = state.work;
@@ -154,7 +163,7 @@
     newTask.addEventListener("click", function () { quickCreate(); });
     return el("header", { class: "pw-head" }, [
       el("div", { class: "pw-title" }, [
-        el("div", { class: "pw-badges" }, [p.track ? el("span", { class: "track-badge t-" + p.track, text: TRACKS[p.track] }) : null, el("span", { class: "stage-badge", text: STAGES[p.stage] || p.stage })]),
+        el("div", { class: "pw-badges" }, [p.track ? el("span", { class: "track-badge t-" + p.track, text: TRACKS[p.track] }) : null, el("span", { class: "stage-badge", text: STAGES[p.stage] || p.stage }), p.supervisor ? el("span", { class: "role-tag", html: K.icon("review") + "You're supervising" }) : null]),
         el("h1", { text: p.title }),
         el("p", { class: "muted", text: idea ? idea.one_liner : (p.description || "").split("\n")[0] }),
         el("div", { class: "pill-meter", role: "meter", "aria-valuenow": String(done), "aria-valuemin": "0", "aria-valuemax": String(tasks.length), "aria-label": "Tasks done" }, [
@@ -165,11 +174,12 @@
       el("div", { class: "pw-head-side" }, [
         el("div", { class: "pw-people" }, people.slice(0, 6).map(function (m) {
           var a = m.avatar ? K.avatarEl(m.avatar, m.name || m.email, "sm") : el("span", { class: "avatar sm", text: (m.email || "?")[0].toUpperCase() });
-          a.title = (m.name || m.email) + (m === w.owner ? " (owner)" : m.name ? "" : " (invited)");
+          a.title = (m.name || m.email) + (m === w.owner ? " (owner)" : m.role === "supervisor" ? " (supervisor)" : m.name ? "" : " (invited)");
+          if (m.role === "supervisor") { var s = el("span", { class: "pw-sup", title: a.title }, [a, el("i", { html: K.icon("review") })]); return s; }
           return a;
         })),
         el("div", { class: "card-actions" }, [
-          p.role === "owner" ? el("a", { class: "btn btn-ghost btn-sm", href: "/team", html: K.icon("users") + "Invite" }) : null,
+          p.role === "owner" && window.KowariPeople ? window.KowariPeople.button({ projectId: id, projectTitle: p.title, members: w.members, onClose: reloadWork }) : null,
           p.ideaChatId ? el("a", { class: "btn btn-ghost btn-sm", href: "/ideas?chat=" + encodeURIComponent(p.ideaChatId), html: K.icon("spark") + "Idea chat" }) : null,
           newTask,
         ]),
@@ -189,6 +199,7 @@
     }));
     var taskView = ["board", "list", "timeline", "calendar"].indexOf(state.tab) > -1;
     if (state.tab !== "messages" && window.KowariMessages) window.KowariMessages.leave();
+    if (state.tab !== "notes" && window.KowariNotes) window.KowariNotes.leave();
     var f = state.filters;
     var bar = el("div", { class: "pw-toolbar" }, [tabs]);
     if (!taskView) return bar;
@@ -239,7 +250,7 @@
     var keepScroll = scroll ? scroll.scrollLeft : null;
     page.replaceChildren(header(), toolbar(), viewEl);
     // Messages need the whole screen: a compact header so the conversation and composer fit
-    page.classList.toggle("compact", state.tab === "messages");
+    page.classList.toggle("compact", state.tab === "messages" || state.tab === "notes");
     drawView();
     if (keepScroll !== null) { var s = viewEl.querySelector(".tl-scroll"); if (s) s.scrollLeft = keepScroll; }
     if (state.drawerTask) refreshDrawer();
@@ -251,6 +262,7 @@
     if (state.tab === "overview") return drawOverview();
     if (state.tab === "workspace") return viewEl.replaceChildren(workspace());
     if (state.tab === "messages") return viewEl.replaceChildren(window.KowariMessages.view(ctx));
+    if (state.tab === "notes") return viewEl.replaceChildren(window.KowariNotes.view(ctx));
     viewEl.replaceChildren(V[state.tab](tasks, ctx));
   }
 
@@ -534,7 +546,10 @@
       catch (err) { viewEl.replaceChildren(el("p", { class: "muted", text: err.message })); return; }
       if (state.tab !== "overview") return;
     }
-    viewEl.replaceChildren(window.KowariProjectViews.overview(state.insights, ctx));
+    var overview = window.KowariProjectViews.overview(state.insights, ctx);
+    // Supervisor feedback sits at the top of the overview when there is some
+    if (window.KowariReviews) overview.prepend(window.KowariReviews.card(id));
+    viewEl.replaceChildren(overview);
   }
 
   // ---------- docs & research (the workspace as before) ----------
@@ -604,11 +619,13 @@
   }
   // Back/forward and links that change only the #view
   window.addEventListener("hashchange", function () {
-    var tab = location.hash.slice(1) || "overview";
+    var tab = hashTab() || "overview";
     if (tab !== state.tab && TABS.some(function (t) { return t[0] === tab; })) { state.tab = tab; redraw(); }
   });
   Promise.all([K.user, api("/api/projects/" + encodeURIComponent(id) + "/overview"), api("/api/projects/" + encodeURIComponent(id) + "/tasks")]).then(function (r) {
     state.me = r[0];
+    TABS = ALL_TABS.filter(function (t) { return !t[3] || K.can(t[3]); });
+    if (!TABS.some(function (t) { return t[0] === state.tab; })) state.tab = "overview";
     state.work = r[1];
     state.data = r[2];
     document.title = r[1].project.title + " | Kowari";

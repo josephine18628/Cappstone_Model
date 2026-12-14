@@ -369,6 +369,193 @@
     },
   };
 
+  // ---------- roles and feature gating ----------
+  var ROLE_NAMES = { student: "Student", postgraduate: "Postgraduate", supervisor: "Supervisor", researcher: "Researcher", other: "Other" };
+  var GLOBAL = { roles: "Follow roles", on: "On for everyone", off: "Off for everyone" };
+  var roleState = { role: "student", q: "" };
+
+  // An accessible on/off switch
+  function toggle(label, on, onChange, disabled) {
+    var b = el("button", { type: "button", role: "switch", class: "switch" + (on ? " on" : ""), "aria-checked": String(on), "aria-label": label, disabled: disabled || null });
+    b.addEventListener("click", function () {
+      var next = b.getAttribute("aria-checked") !== "true";
+      b.setAttribute("aria-checked", String(next));
+      b.classList.toggle("on", next);
+      Promise.resolve(onChange(next)).catch(function (err) {
+        b.setAttribute("aria-checked", String(!next)); b.classList.toggle("on", !next); K.toast(err.message);
+      });
+    });
+    return b;
+  }
+  function segmented(label, options, value, onChange) {
+    var wrap = el("div", { class: "range seg-sm", role: "radiogroup", "aria-label": label });
+    Object.keys(options).forEach(function (k) {
+      var b = el("button", { type: "button", role: "radio", "aria-checked": String(k === value), class: k === value ? "on" : "", "data-v": k, text: options[k] });
+      b.addEventListener("click", function () {
+        if (b.classList.contains("on")) return;
+        var prev = wrap.querySelector(".on");
+        wrap.querySelectorAll("button").forEach(function (o) { var on = o === b; o.classList.toggle("on", on); o.setAttribute("aria-checked", String(on)); });
+        Promise.resolve(onChange(k)).catch(function (err) {
+          K.toast(err.message);
+          wrap.querySelectorAll("button").forEach(function (o) { var on = o === prev; o.classList.toggle("on", on); o.setAttribute("aria-checked", String(on)); });
+        });
+      });
+      wrap.append(b);
+    });
+    return wrap;
+  }
+  function groupBy(features) {
+    var groups = [];
+    features.forEach(function (f) {
+      var g = groups.filter(function (x) { return x.name === f.group; })[0];
+      if (!g) groups.push(g = { name: f.group, items: [] });
+      g.items.push(f);
+    });
+    return groups;
+  }
+
+  TABS.roles = async function () {
+    var r = await K.api("/api/admin/roles");
+    var role = roleState.role;
+    var preset = r.presets[role];
+    var enabledCount = function (rl) { return r.features.filter(function (f) { return r.presets[rl][f.id] && r.global[f.id] !== "off"; }).length; };
+
+    var cards = el("div", { class: "role-cards", role: "tablist", "aria-label": "Roles" }, r.roles.map(function (rl) {
+      var b = el("button", { type: "button", role: "tab", "aria-selected": String(rl === role), class: "role-card" + (rl === role ? " on" : "") }, [
+        el("b", { text: ROLE_NAMES[rl] || rl }),
+        el("span", { class: "role-card-num", text: num(r.people[rl] || 0) }),
+        el("span", { class: "muted small", text: (r.people[rl] === 1 ? "person" : "people") + " · " + enabledCount(rl) + "/" + r.features.length + " features" }),
+      ]);
+      b.addEventListener("click", function () { roleState.role = rl; roleState.q = ""; render(); });
+      return b;
+    }));
+
+    // What this role can use
+    var presetList = el("div", { class: "feature-list" }, groupBy(r.features).map(function (g) {
+      return el("div", { class: "feature-group" }, [el("p", { class: "feature-group-name", text: g.name })].concat(g.items.map(function (f) {
+        var forced = r.global[f.id] !== "roles";
+        var differs = r.presets[role][f.id] !== r.defaults[role][f.id];
+        return el("div", { class: "feature-row" + (forced ? " forced" : "") }, [
+          el("div", { class: "feature-text" }, [
+            el("b", { text: f.name }),
+            el("span", { class: "muted small", text: f.description }),
+            forced ? el("span", { class: "feature-note", text: r.global[f.id] === "on" ? "On for everyone right now" : "Off for everyone right now" }) : differs ? el("span", { class: "feature-note muted", text: "Changed from the default" }) : null,
+          ]),
+          toggle(f.name + " for " + ROLE_NAMES[role], preset[f.id], function (on) {
+            return K.api("/api/admin/roles", { method: "PUT", body: { role: role, feature: f.id, enabled: on } }).then(function () {
+              r.presets[role][f.id] = on;
+              K.toast(f.name + (on ? " on" : " off") + " for " + (ROLE_NAMES[role] || role).toLowerCase() + "s");
+            });
+          }),
+        ]);
+      })));
+    }));
+
+    // People in this role
+    var results = el("div", { class: "role-people" });
+    var search = el("input", { type: "search", placeholder: "Search " + (ROLE_NAMES[role] || role).toLowerCase() + "s by name, email or school", value: roleState.q, "aria-label": "Search people" });
+    var timer;
+    function findPeople() {
+      results.replaceChildren(el("p", { class: "muted small", text: "Searching…" }));
+      K.api("/api/admin/users?role=" + role + "&sort=active&q=" + encodeURIComponent(roleState.q)).then(function (u) {
+        if (!u.users.length) { results.replaceChildren(el("p", { class: "muted small", text: roleState.q ? "No one matches." : "No one has this role yet." })); return; }
+        results.replaceChildren.apply(results, u.users.slice(0, 30).map(function (p) {
+          var row = el("button", { type: "button", class: "role-person" }, [
+            K.avatarEl(p.avatar, p.name, "sm"),
+            el("span", { class: "role-person-who" }, [el("b", { text: p.name }), el("span", { class: "muted small", text: p.email + (p.school ? " · " + p.school : "") })]),
+            el("span", { class: "role-person-go", text: "Access" }),
+          ]);
+          row.addEventListener("click", function () { openAccess(p.id); });
+          return row;
+        }).concat(u.more || u.users.length > 30 ? [el("p", { class: "muted small", text: "Showing the 30 most active. Search to narrow down." })] : []));
+      }).catch(function (e) { results.replaceChildren(el("p", { class: "muted small", text: e.message })); });
+    }
+    search.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(function () { roleState.q = search.value.trim(); findPeople(); }, 250); });
+    findPeople();
+
+    // Switches that apply to everyone
+    var globals = el("div", { class: "feature-list" }, groupBy(r.features).map(function (g) {
+      return el("div", { class: "feature-group" }, [el("p", { class: "feature-group-name", text: g.name })].concat(g.items.map(function (f) {
+        return el("div", { class: "feature-row" }, [
+          el("div", { class: "feature-text" }, [el("b", { text: f.name }), el("span", { class: "muted small", text: f.description })]),
+          segmented(f.name + " for everyone", GLOBAL, r.global[f.id], function (state) {
+            return K.api("/api/admin/roles", { method: "PUT", body: { feature: f.id, state: state } }).then(function () {
+              r.global[f.id] = state;
+              K.toast(f.name + ": " + GLOBAL[state].toLowerCase());
+            });
+          }),
+        ]);
+      })));
+    }));
+
+    return el("div", { class: "roles-pane" }, [
+      cards,
+      el("div", { class: "roles-grid" }, [
+        el("section", { class: "card" }, [
+          el("div", { class: "card-head" }, [el("div", {}, [el("h2", { text: "What a " + (ROLE_NAMES[role] || role).toLowerCase() + " can use" }), el("p", { text: "Changes apply to everyone with this role within a minute. Admins always have everything." })])]),
+          presetList,
+        ]),
+        el("section", { class: "card" }, [
+          el("div", { class: "card-head" }, [el("div", {}, [el("h2", { text: (ROLE_NAMES[role] || role) + "s" }), el("p", { text: "Open someone to change their role or give them more (or less) access than their role allows." + (r.peopleWithExceptions ? " " + r.peopleWithExceptions + (r.peopleWithExceptions === 1 ? " person has" : " people have") + " exceptions." : "") })])]),
+          el("label", { class: "input" }, [el("span", { html: K.icon("search") }), search]),
+          results,
+        ]),
+      ]),
+      el("section", { class: "card" }, [
+        el("div", { class: "card-head" }, [el("div", {}, [el("h2", { text: "Feature switches for everyone" }), el("p", { text: "Roll a feature out to everyone at once, or switch it off for everyone (for example while it's being fixed). “Follow roles” uses the presets above and anyone's exceptions." })])]),
+        globals,
+      ]),
+    ]);
+  };
+
+  // One person's access: their role, and an exception per feature
+  async function openAccess(userId) {
+    var overlay = el("div", { class: "modal-backdrop" });
+    var panel = el("div", { class: "modal access-modal", role: "dialog", "aria-modal": "true", "aria-label": "Access" }, [el("p", { class: "muted", text: "Loading…" })]);
+    overlay.append(panel);
+    document.body.append(overlay);
+    var changed = false;
+    function close() { overlay.remove(); document.removeEventListener("keydown", onKey); if (changed) render(); }
+    function onKey(e) { if (e.key === "Escape") close(); }
+    overlay.addEventListener("click", function (e) { if (e.target === overlay) close(); });
+    document.addEventListener("keydown", onKey);
+    var meta = await K.api("/api/admin/roles");
+    function draw(a) {
+      var roleSel = el("select", { "aria-label": "Role" }, meta.roles.map(function (rl) { var o = el("option", { value: rl, text: ROLE_NAMES[rl] || rl }); if (rl === a.role) o.selected = true; return o; }));
+      roleSel.addEventListener("change", function () {
+        K.api("/api/admin/users/" + userId + "/access", { method: "PUT", body: { role: roleSel.value } }).then(function (next) { changed = true; K.toast(a.user.name + " is now a " + (ROLE_NAMES[next.role] || next.role).toLowerCase()); draw(Object.assign(next, { user: a.user })); }).catch(function (e) { K.toast(e.message); });
+      });
+      var rows = groupBy(meta.features).map(function (g) {
+        return el("div", { class: "feature-group" }, [el("p", { class: "feature-group-name", text: g.name })].concat(g.items.map(function (f) {
+          var value = f.id in a.overrides ? (a.overrides[f.id] ? "allow" : "block") : "inherit";
+          return el("div", { class: "feature-row" }, [
+            el("div", { class: "feature-text" }, [
+              el("b", {}, [el("span", { class: "access-dot " + (a.features[f.id] ? "on" : "off"), "aria-hidden": "true" }), f.name]),
+              el("span", { class: "muted small", text: (a.features[f.id] ? "Can use it" : "Can't use it") + " · " + a.why[f.id] }),
+            ]),
+            segmented(f.name + " for " + a.user.name, { block: "Block", inherit: "Role default", allow: "Allow" }, value, function (v) {
+              return K.api("/api/admin/users/" + userId + "/access", { method: "PUT", body: { feature: f.id, value: v } }).then(function (next) { changed = true; draw(Object.assign(next, { user: a.user })); });
+            }),
+          ]);
+        })));
+      });
+      var scroll = panel.querySelector(".access-body");
+      var keep = scroll ? scroll.scrollTop : 0;
+      panel.replaceChildren(
+        el("div", { class: "modal-head" }, [
+          el("div", {}, [el("h2", { text: a.user.name }), el("p", { class: "muted small", text: a.user.email })]),
+          el("button", { type: "button", class: "icon-btn", "aria-label": "Close", html: K.icon("x"), onclick: close }),
+        ]),
+        el("div", { class: "access-body" }, [
+          el("label", { class: "field access-role" }, [el("span", { class: "field-label", text: "Role" }), roleSel, el("span", { class: "muted small", text: "Their role sets what they can use by default. Exceptions below win over it, except features switched off for everyone." })]),
+        ].concat(rows)),
+      );
+      panel.querySelector(".access-body").scrollTop = keep;
+    }
+    try { draw(await K.api("/api/admin/users/" + userId + "/access")); }
+    catch (err) { panel.replaceChildren(el("p", { class: "muted", text: err.message })); }
+  }
+
   // An agent's name with its app's logo
   function agentName(name) {
     return el("span", { class: "agent-name" }, [window.KowariAgents ? window.KowariAgents.tile(name, 20) : null, el("span", { text: name })]);
@@ -442,6 +629,8 @@
       panel.replaceChildren(
         el("div", { class: "modal-head" }, [
           el("div", { class: "who-cell" }, [K.avatarEl(u.avatar, u.name, "avatar-md"), el("div", {}, [el("h2", { text: u.name }), el("p", { class: "muted", text: u.email })])]),
+          el("span", { class: "spacer" }),
+          el("button", { type: "button", class: "btn btn-ghost btn-sm", html: K.icon("lock") + "Manage access", onclick: function () { close(); openAccess(id); } }),
           el("button", { type: "button", class: "icon-btn", "aria-label": "Close", html: K.icon("x"), onclick: close }),
         ]),
         el("div", { class: "person-body" }, [

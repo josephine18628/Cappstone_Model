@@ -52,3 +52,29 @@ Migration `0016_tasks.sql` adds:
 | `GET /api/tasks/mine` | My open tasks across projects |
 
 Agents get the same through MCP: `list_tasks`, `my_tasks`, `create_task`, `update_task`, `comment_on_task`, `get_task` and `project_progress`. Their changes are attributed as "Name (via Claude)" in the task history. Tests: `tests/tasks.test.js` and `tests/mcp.test.js`.
+
+## Notes
+
+The **Notes** tab holds the project's notes, shared live with everyone on the project (teammates and the
+supervisor), with everyone's cursor or pointer showing:
+
+- **Note**: typed notes with headings, bold/italic, highlights, bulleted lists, checklists (`[ ] ` starts one),
+  quotes and code. Copy as text to reuse it elsewhere.
+- **Whiteboard**: pen, highlighter, rectangle, ellipse, arrow, line, text and eraser, six colours and three
+  sizes, a fill option for shapes; select to move or recolour, Delete to remove; pan (drag, Space or two-finger
+  scroll) and zoom (pinch/⌘-scroll or the buttons, *Fit* shows everything); other people's strokes appear while
+  they draw; download as PNG. Keys: V, H, P, M, R, O, A, L, T, E.
+- **Sticky notes**: add with the button or a double-click, six colours, drag by the top bar, 👍 votes, find,
+  *Tidy up* (grid by colour, most votes first) and copy all as a list.
+
+Undo undoes only your own changes. Each note is a Yjs document in the same collab room as documents
+(`/api/notes/:id/live`), stored as a `documents` row with a `note-text`, `note-board` or `note-stickies` template and
+kept out of the Documents list. The editors are in `editor/notes.js` (built into `src/app/editor/notes.js`) and the
+tab in `src/app/project-notes.js`. APIs: `GET/POST /api/projects/:id/notes`, `GET/PATCH/DELETE /api/notes/:id`.
+Anyone on the project can add and rename notes; the author or the project owner deletes them.
+
+## People and supervisors
+
+The charcoal **+** on a project (Projects page or project header) adds teammates or a supervisor, invites someone
+new by email, and changes roles. See [roles.md](roles.md) for supervisors, reviews and feature gating.
+

@@ -32,7 +32,8 @@ export async function onRequestPost({ request, env, data }) {
     existing
       ? env.DB.prepare("UPDATE invites SET token_hash = ?, email_status = 'pending', updated_at = ?, expires_at = ? WHERE id = ?").bind(hash, now, now + INVITE_DAYS * 86400000, id)
       : env.DB.prepare("INSERT INTO invites (id, owner_id, email, token_hash, created_at, updated_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(id, me.id, email, hash, now, now, now + INVITE_DAYS * 86400000),
-    ...projects.map((p) => env.DB.prepare("INSERT OR IGNORE INTO project_members (project_id, email, added_at) VALUES (?, ?, ?)").bind(p.id, email, now)),
+    // Brought in to supervise: their place on these projects is as supervisor
+    ...projects.map((p) => env.DB.prepare("INSERT INTO project_members (project_id, email, added_at, role) VALUES (?, ?, ?, ?) ON CONFLICT(project_id, email) DO UPDATE SET role = excluded.role").bind(p.id, email, now, body.projectRole === "supervisor" ? "supervisor" : "member")),
   ];
   await env.DB.batch(statements);
 

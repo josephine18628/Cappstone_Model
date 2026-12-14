@@ -297,10 +297,9 @@
     var replyBar = el("div", { class: "msg-replying", hidden: true });
     var suggest = el("div", { class: "msg-suggest", role: "listbox", hidden: true });
     var emojiBtn = el("button", { type: "button", class: "msg-tool", title: "Emoji", "aria-label": "Insert emoji", html: K.icon("smile") });
-    var atBtn = el("button", { type: "button", class: "msg-tool", title: "Mention someone", "aria-label": "Mention someone", html: K.icon("at") });
     var hashBtn = el("button", { type: "button", class: "msg-tool", title: "Link a task", "aria-label": "Link a task", html: K.icon("hash") });
     var send = el("button", { type: "button", class: "btn btn-primary btn-sm msg-send", "aria-label": "Send", html: K.icon("arrow") });
-    var wrap = el("div", { class: "msg-composer" }, [suggest, replyBar, el("div", { class: "msg-box" }, [input, el("div", { class: "msg-tools" }, [emojiBtn, atBtn, hashBtn, el("span", { class: "spacer" }), el("span", { class: "muted small msg-hint", text: "↵ to send" }), send])])]);
+    var wrap = el("div", { class: "msg-composer" }, [suggest, replyBar, el("div", { class: "msg-box" }, [input, el("div", { class: "msg-tools" }, [emojiBtn, hashBtn, el("span", { class: "spacer" }), el("span", { class: "muted small msg-hint", text: "↵ to send" }), send])])]);
     var sug = { items: [], active: 0, start: 0, kind: null };
 
     function fit() { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 200) + "px"; }
@@ -423,7 +422,6 @@
     input.addEventListener("blur", function () { setTimeout(hide, 150); });
     send.addEventListener("click", submit);
     emojiBtn.addEventListener("click", function () { openPicker(emojiBtn, function (e) { insertAt(e); }); });
-    atBtn.addEventListener("click", function () { insertAt((input.value && !/\s$/.test(input.value.slice(0, input.selectionStart)) ? " " : "") + "@"); trigger(); });
     hashBtn.addEventListener("click", function () { insertAt((input.value && !/\s$/.test(input.value.slice(0, input.selectionStart)) ? " " : "") + "#"); trigger(); });
     try { var draft = sessionStorage.getItem("kowari-draft-" + (S && S.pid)); if (draft) { input.value = draft; setTimeout(fit); } } catch (e) {}
 

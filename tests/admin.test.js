@@ -4,7 +4,7 @@ import { createD1 } from "./helpers/d1.js";
 import { isAdmin, rangeFrom } from "../lib/admin.js";
 import { onRequestGet as overview } from "../functions/api/admin/overview.js";
 import { onRequestGet as users } from "../functions/api/admin/users/index.js";
-import { onRequestGet as person } from "../functions/api/admin/users/[id].js";
+import { onRequestGet as person } from "../functions/api/admin/users/[id]/index.js";
 import { onRequestPatch as editSchool, onRequestDelete as removeSchool } from "../functions/api/admin/schools/[id].js";
 
 const DAY = 86400000;

@@ -10,7 +10,6 @@
 
   var STAGE_LABELS = { idea: "Idea", proposal: "Proposal", research: "Research", building: "Building", writing: "Writing", submitted: "Submitted" };
   var stages = Object.keys(STAGE_LABELS);
-  var team = { members: [], invites: [] };
 
   function stageSelect(value) {
     var select = el("select", { name: "stage", "aria-label": "Stage" });
@@ -29,30 +28,12 @@
     return el("span", { class: "member-chip" + (m.status === "invited" ? " invited" : ""), title: m.email }, [
       m.avatar ? K.avatarEl(m.avatar, m.name || m.email, "xs") : el("span", { class: "avatar xs", text: initials(m.name || m.email) }),
       el("span", { text: label }),
+      m.role === "supervisor" ? el("span", { class: "role-tag", text: "Supervisor" }) : null,
       m.status === "invited" ? el("span", { class: "muted", text: "invited" }) : null,
       canEdit ? el("button", { type: "button", class: "chip-x", "aria-label": "Remove " + label + " from " + project.title, html: icon("x"), onclick: function () {
         K.api("/api/projects/" + project.id + "/members?email=" + encodeURIComponent(m.email), { method: "DELETE" }).then(function () { K.toast(label + " removed from the project"); load(); }).catch(function (e) { K.toast(e.message); });
       } }) : null,
     ]);
-  }
-
-  // People who can be added: accepted teammates and pending invites not already on this project
-  function assignPicker(project) {
-    var assigned = new Set(project.members.map(function (m) { return m.email; }));
-    var options = team.members.filter(function (m) { return !assigned.has(m.email); }).map(function (m) { return { email: m.email, label: m.name + " (" + m.email + ")" }; })
-      .concat(team.invites.filter(function (i) { return !i.expired && !assigned.has(i.email); }).map(function (i) { return { email: i.email, label: i.email + " (invited)" }; }));
-    if (!team.members.length && !team.invites.length) {
-      return el("p", { class: "hint" }, ["Invite people on the ", el("a", { href: "/team", text: "Team page" }), " to add them here."]);
-    }
-    if (!options.length) return el("p", { class: "hint", text: "Everyone on your team is on this project." });
-    var select = el("select", { "aria-label": "Add a teammate to " + project.title }, [el("option", { value: "", text: "Add a teammate…" })].concat(options.map(function (o) { return el("option", { value: o.email, text: o.label }); })));
-    select.addEventListener("change", function () {
-      if (!select.value) return;
-      var email = select.value;
-      select.disabled = true;
-      K.api("/api/projects/" + project.id + "/members", { method: "POST", body: { email: email } }).then(function () { K.toast("Added to " + project.title); load(); }).catch(function (e) { K.toast(e.message); select.disabled = false; });
-    });
-    return el("label", { class: "assign" }, [el("span", { html: icon("plus") }), select]);
   }
 
   function editForm(card, project) {
@@ -97,15 +78,15 @@
         actions,
       ]),
       project.description ? el("p", { class: "project-desc", text: project.description }) : null,
-      el("div", { class: "member-row" }, [el("span", { class: "muted small", text: project.members.length ? "Team" : "No one assigned yet" })].concat(project.members.map(function (m) { return memberChip(project, m, !shared); }))),
-      shared ? null : assignPicker(project)
+      el("div", { class: "member-row" }, [el("span", { class: "muted small", text: project.members.length ? "Team" : shared ? "No one assigned yet" : "Add teammates or a supervisor" })]
+        .concat(project.members.map(function (m) { return memberChip(project, m, !shared); }))
+        .concat(shared ? [] : [window.KowariPeople.button({ projectId: project.id, projectTitle: project.title, members: project.members, onClose: load })]))
     );
     return card;
   }
 
   async function load() {
     var data = await K.api("/api/projects");
-    team = await K.api("/api/team").catch(function () { return { members: [], invites: [] }; });
     list.replaceChildren();
     if (!data.owned.length) {
       list.append(el("div", { class: "empty" }, [

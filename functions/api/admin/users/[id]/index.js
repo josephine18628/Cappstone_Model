@@ -1,6 +1,6 @@
 // Admin: one person in full: profile, activity, AI spend by purpose and model, idea chats, projects and documents
-import { json, avatarOf } from "../../../../lib/auth.js";
-import { notAdmin } from "../../../../lib/admin.js";
+import { json, avatarOf } from "../../../../../lib/auth.js";
+import { notAdmin } from "../../../../../lib/admin.js";
 
 const DAY = 86400000;
 // The research pipeline's steps (plan, screen, agent, gaps, writers, present) roll up into one feature
