@@ -4,7 +4,7 @@
 import * as Y from "yjs";
 import YProvider from "y-partyserver/provider";
 import * as L from "lucide";
-import { Grid, REF_COLORS } from "./sheet-grid.js";
+import { Grid, REF_COLORS, pxSize } from "./sheet-grid.js";
 import { openWorkbook, DEFAULT_COL_WIDTH, DEFAULT_ROW_HEIGHT } from "../lib/sheets/model.js";
 import { Calc, functionNames, evaluateWorkbook } from "../lib/sheets/engine.js";
 import { readInput, display, isError, NUMBER_FORMATS, changeDecimals, compareValues, todaySerial, fromSerial } from "../lib/sheets/values.js";
@@ -538,7 +538,7 @@ export function mountSheet({ element, docId, user, template, readOnly = false, o
       const st = wb.style(activeId, r, c) || {};
       editor.style.fontWeight = st.b ? "700" : "";
       editor.style.fontStyle = st.i ? "italic" : "";
-      editor.style.fontSize = `${(st.fs || 11) * (4 / 3) * grid.zoom}px`;
+      editor.style.fontSize = `${pxSize(st) * grid.zoom}px`;
       editor.style.fontFamily = st.ff ? `${st.ff}, Arial, sans-serif` : "";
       editor.style.textAlign = st.ha || "";
       editor.style.color = st.fc || "";
@@ -1254,7 +1254,7 @@ export function mountSheet({ element, docId, user, template, readOnly = false, o
           const cell = cellView(activeId, r, c);
           if (!cell || !cell.text) continue;
           const st = cell.style || {};
-          const lineH = (st.fs || 11) * (4 / 3) * 1.25;
+          const lineH = pxSize(st) * 1.25;
           const lines = st.wrap ? grid.wrapLines(cell.text, grid.font(st, 1), wb.colWidth(activeId, c) - 8).length : String(cell.text).split("\n").length;
           hgt = Math.max(hgt, Math.ceil(lines * lineH + 8));
         }

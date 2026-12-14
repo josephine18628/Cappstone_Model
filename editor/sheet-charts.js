@@ -265,6 +265,10 @@ export function mountCharts(ctx) {
       const p = grid.anchorPoint(ch.anchor);
       x.el.style.left = `${p.x}px`;
       x.el.style.top = `${p.y}px`;
+      // A chart in the scrolling part of the sheet goes under the frozen rows and columns (and the headers)
+      const edgeTop = grid.hh + (ch.anchor.r >= grid.fr ? grid.frozenH : 0), edgeLeft = grid.hw + (ch.anchor.c >= grid.fc ? grid.frozenW : 0);
+      const cutTop = Math.max(0, edgeTop - p.y), cutLeft = Math.max(0, edgeLeft - p.x);
+      x.el.style.clipPath = cutTop || cutLeft ? `inset(${cutTop}px 0 0 ${cutLeft}px)` : "";
       x.el.style.width = `${Math.round(ch.w * grid.zoom)}px`;
       x.el.style.height = `${Math.round(ch.h * grid.zoom)}px`;
       sizeCanvas(x, [Math.round(ch.w * grid.zoom), Math.round(ch.h * grid.zoom) - (ch.title ? 28 : 0)]);

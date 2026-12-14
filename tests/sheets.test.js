@@ -379,7 +379,7 @@ test("the server's bundled engine (lib/sheets/server.js) is up to date with the 
   assert.deepEqual([b.value("s0", 0, 1), b.value("s0", 1, 1)], [at("B1"), at("B2")]);
 });
 
-test("dataset files that open in the spreadsheet editor: CSV and .xlsx files the dataset lists, nothing else", async () => {
+test("dataset files that open in the spreadsheet editor: CSV, .xlsx and .xls files the dataset lists, nothing else", async () => {
   const { sheetFiles } = await import("../functions/api/datasets/file.js");
   const files = sheetFiles({
     title: "Revenue",
@@ -392,5 +392,41 @@ test("dataset files that open in the spreadsheet editor: CSV and .xlsx files the
     ],
     links: { csv: "https://api.worldbank.org/x.csv", excel: "" },
   });
-  assert.deepEqual(files.map((f) => f.url), ["https://data.gov.gh/files/revenue.csv", "https://data.gov.gh/files/yields.xlsx", "https://api.worldbank.org/x.csv"]);
+  assert.deepEqual(files.map((f) => f.url), ["https://data.gov.gh/files/revenue.csv", "https://data.gov.gh/files/yields.xlsx", "https://data.gov.gh/files/old.xls", "https://api.worldbank.org/x.csv"]);
+});
+
+test("charts are written into .xlsx downloads, linked to the sheet's cells", async () => {
+  const { chartRefs, chartXml, addCharts } = await import("../editor/sheet-xlsx-charts.js");
+  const { zipSync, unzipSync, strToU8, strFromU8 } = await import("../editor/node_modules/fflate/esm/index.mjs");
+  const cells = { "0:0": "Item", "0:1": "Cost", "1:0": "Laptop", "1:1": 4500, "2:0": "Data", "2:1": 350.5 };
+  const value = (sheet, r, c) => cells[`${r}:${c}`] ?? null;
+  const refs = chartRefs({ range: "A1:B3", headers: true }, "Q1 Budget", value);
+  assert.deepEqual(refs.cat, { ref: "'Q1 Budget'!$A$2:$A$3", values: ["Laptop", "Data"] });
+  assert.equal(refs.series[0].ref, "'Q1 Budget'!$B$2:$B$3");
+  assert.equal(refs.series[0].name.ref, "'Q1 Budget'!$B$1");
+  const xml = chartXml({ type: "bar", horizontal: true, title: "Costs & fees", range: "A1:B3" }, refs);
+  assert.match(xml, /<c:barDir val="bar"\/>/);
+  assert.match(xml, /Costs &amp; fees/);
+  assert.match(xml, /<c:pt idx="0"><c:v>4500<\/c:v><\/c:pt>/);
+  // A minimal workbook, as ExcelJS writes it
+  const xlsx = zipSync({
+    "[Content_Types].xml": strToU8('<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"></Types>'),
+    "xl/workbook.xml": strToU8('<workbook><sheets><sheet name="Q1 Budget" sheetId="1" r:id="rId1"/></sheets></workbook>'),
+    "xl/_rels/workbook.xml.rels": strToU8('<Relationships><Relationship Id="rId1" Type="x" Target="worksheets/sheet1.xml"/></Relationships>'),
+    "xl/worksheets/sheet1.xml": strToU8('<worksheet xmlns="main" xmlns:r="rel"><sheetData/><pageMargins/><legacyDrawing r:id="rId9"/></worksheet>'),
+  });
+  const out = unzipSync(addCharts(xlsx, [{ name: "Q1 Budget", charts: [{ type: "pie", range: "A1:B3", refs, anchor: { r: 1, c: 3 }, w: 400, h: 300 }] }]));
+  const ws = strFromU8(out["xl/worksheets/sheet1.xml"]);
+  assert.ok(ws.indexOf('<drawing r:id="rIdKowariCharts"/>') < ws.indexOf("<legacyDrawing"), "drawing goes before legacyDrawing, as the schema requires");
+  assert.match(strFromU8(out["xl/worksheets/_rels/sheet1.xml.rels"]), /Target="\.\.\/drawings\/drawing1\.xml"/);
+  assert.match(strFromU8(out["xl/drawings/drawing1.xml"]), /<xdr:col>3<\/xdr:col>.*cx="3810000"/s);
+  assert.match(strFromU8(out["xl/charts/chart1.xml"]), /<c:pieChart>/);
+  assert.match(strFromU8(out["[Content_Types].xml"]), /chart1\.xml.*drawing1\.xml/s);
+  assert.equal(addCharts(xlsx, [{ name: "Q1 Budget", charts: [] }]), xlsx, "no charts, no change");
+  // …and read back on import, as the same Kowari chart
+  const { readCharts } = await import("../editor/sheet-xlsx-charts.js");
+  const written = addCharts(xlsx, [{ name: "Q1 Budget", charts: [{ type: "bar", horizontal: true, stacked: true, title: "Costs", range: "A1:B3", refs, anchor: { r: 1, c: 3, dx: 4, dy: 0 }, w: 400, h: 300 }] }]);
+  const back = readCharts(written);
+  assert.deepEqual(back.charts["Q1 Budget"], [{ type: "bar", horizontal: true, stacked: true, title: "Costs", range: "A1:B3", headers: true, seriesIn: "cols", legend: false, anchor: { r: 1, c: 3, dx: 4, dy: 0 }, w: 400, h: 300 }]);
+  assert.equal(back.skipped, 0);
 });

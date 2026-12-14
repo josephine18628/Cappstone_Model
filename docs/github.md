@@ -25,11 +25,43 @@ commit; supervisors read. Agents connected to Kowari can do the same (MCP tools 
 
 ## Who can do what
 
-| | Create / link / unlink | Read | Commit |
+| | Create / link / unlink, repository details, invite collaborators | Read code, CI, checks, deployments, issues, pull requests | Commit, branches, issues, pull requests (open, review, merge), re-run/cancel/start CI, security alerts |
 |---|---|---|---|
 | Project owner | yes (GitHub connected) | yes | yes |
 | Teammate | no | yes (connected, or a public repository) | yes (connected, with access on GitHub) |
 | Supervisor | no | yes | no |
+
+## Beyond the files: the Code tab's sections
+
+Besides **Files**, the Code tab has **Actions** (workflow runs with status; a run's jobs and steps, the failing
+step and the end of its log; re-run failed jobs, re-run all, cancel; start a workflow that has a
+`workflow_dispatch` trigger; a link to open the repository in a Codespace), **Issues** (list, open, read with
+comments, comment, close and reopen), **Pull requests** (list; create a branch and open a pull request; read one
+with its changed files and diffs, reviews and checks; comment, approve, request changes, merge by squash, merge
+commit or rebase) and **Security** (open Dependabot, code scanning and secret scanning alerts; never the secret
+itself). The code is in `lib/github-work.js`, `functions/api/projects/[id]/repo/work.js` and
+`src/app/project-code-work.js`.
+
+### The app's permissions, and what each is used for
+
+| Permission | Access | Used for |
+|---|---|---|
+| Contents (code) | read and write | Files, commits, branches, merging |
+| Metadata | read | Everything (automatic) |
+| Actions | read and write | CI runs, logs, re-run, cancel, start workflows |
+| Checks, Commit statuses | read | Checks on commits and pull requests |
+| Deployments | read | Deployments and their URLs |
+| Issues | read and write | Issues and comments |
+| Pull requests | read and write | Pull requests, reviews, merging |
+| Administration | read and write | Creating repositories, details and topics, inviting collaborators (owner only) |
+| Dependabot alerts, Security events (code scanning), Secret scanning alerts | read (Dependabot and code scanning also write) | The Security section |
+| Codespaces | read and write | Not called through the API; the Code tab links to `codespaces.new`, where GitHub asks the person to confirm |
+
+Kowari never deletes a repository or rewrites history, even though Administration allows deleting. When GitHub
+answers "Resource not accessible by integration", the person sees which permission the app is missing. Changing
+files under `.github/workflows/` needs the **Workflows** permission, which the app doesn't have yet; add it if
+agents or students should edit workflow files from Kowari. Each installation must accept new permissions on
+GitHub before they apply.
 
 The whole feature is the **GitHub repositories** switch in Admin → Roles (`github`).
 
@@ -41,8 +73,16 @@ The whole feature is the **GitHub repositories** switch in Admin → Roles (`git
 `POST …/repo/commit { files: [{ path, content } | { path, delete: true }], message }`, `GET …/repo/commits`.
 Commits show in the project's activity feed, linked to GitHub.
 
+`GET …/repo/work?kind=runs|run&id=|checks&ref=|deployments|issues|issue&number=|pulls|pull&number=|security` and
+`POST …/repo/work { action: rerun_failed | rerun_all | cancel | dispatch | create_issue | update_issue | comment |
+create_pull | review | merge | create_branch, … }`.
+
 MCP tools (feature `github`): `project_repo`, `create_project_repo`, `list_repo_files`, `read_repo_file`,
-`write_repo_files` (one commit, up to 50 files).
+`write_repo_files` (one commit, up to 50 files), `repo_ci_runs`, `repo_ci_run` (with failure logs),
+`repo_ci_action` (rerun_failed, rerun_all, cancel, run_workflow), `repo_checks`, `repo_deployments`, `repo_issues`,
+`create_repo_issue`, `update_repo_issue`, `comment_on_repo_issue`, `repo_pull_requests` (with diffs),
+`create_pull_request`, `review_pull_request`, `merge_pull_request`, `create_repo_branch`, `repo_security_alerts`,
+`repo_collaborators`, `manage_repo` (owner: details, topics, invite a collaborator).
 
 ## Setting it up
 
@@ -51,8 +91,10 @@ MCP tools (feature `github`): `project_repo`, `create_project_repo`, `list_repo_
    - Callback URL: `https://kowari.visiostudioworks.com/api/github/callback`
    - Keep **Expire user authorization tokens** on; turn on **Request user authorization (OAuth) during installation**
    - Webhook: untick **Active**
-   - Repository permissions: **Contents: Read and write**, **Administration: Read and write** (to create
-     repositories), **Metadata: Read-only** (automatic). No account permissions.
+   - Repository permissions: see the table above. At least **Contents: Read and write**, **Administration: Read
+     and write** (to create repositories) and **Metadata: Read-only** (automatic); the Code tab's other sections
+     need Actions, Checks, Commit statuses, Deployments, Issues, Pull requests and the security permissions.
+     No account permissions.
    - Where can it be installed: **Any account**
 2. After creating it: note the **Client ID** and the app's **public link** name (the slug in
    `github.com/apps/<slug>`), and **Generate a new client secret**.

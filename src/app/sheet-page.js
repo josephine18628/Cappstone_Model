@@ -1,6 +1,6 @@
 // Spreadsheet page: the title, who's here, import and download, and the version history around the editor
 // (editor/sheet.js). Saved versions can be previewed and restored; restoring is one undoable edit.
-import { mountSheet } from "/app/editor/sheet.js?v=a8a9894uzhc";
+import { mountSheet } from "/app/editor/sheet.js?v=54880234vh3";
 
 const K = window.Kowari;
 const { el } = K;
@@ -54,8 +54,7 @@ $("[data-download]").addEventListener("click", (e) => {
     item("Excel workbook (.xlsx)", "Every sheet, with formulas and formatting", async () => {
       K.toast("Preparing the Excel file…");
       try {
-        const out = await sheet.exportXlsx(title);
-        if (out && out.charts) K.toast(`Downloaded. Charts stay in Kowari: Excel files from here don't include them yet (${out.charts} chart${out.charts === 1 ? "" : "s"}).`);
+        await sheet.exportXlsx(title);
       } catch (err) { K.toast("The Excel file couldn't be made: " + (err.message || err)); }
     }),
     item("CSV (this sheet)", "Values only, for other tools", () => sheet.exportCsv(title).catch((err) => K.toast(err.message))),
@@ -161,7 +160,7 @@ document.addEventListener("drop", (e) => {
   const file = e.dataTransfer && e.dataTransfer.files[0];
   if (!file) return;
   e.preventDefault();
-  if (/\.(xlsx|csv|tsv)$/i.test(file.name)) importAsk(file); else K.toast("Drop an Excel (.xlsx) or CSV file to import it.");
+  if (/\.(xlsx|xls|csv|tsv)$/i.test(file.name)) importAsk(file); else K.toast("Drop an Excel (.xlsx or .xls) or CSV file to import it.");
 });
 
 // ---------- history ----------
@@ -230,7 +229,7 @@ async function preview(version) {
   try { sheets = await loadVersion(version.id); } catch (err) { body.replaceChildren(el("p", { class: "muted", text: err.message })); return; }
   const tabs = el("div", { class: "sheet-version-tabs" });
   const table = el("div", { class: "sheet-version-table" });
-  const { evaluateWorkbook, display, readInput } = await import("/app/editor/sheet.js?v=a8a9894uzhc").then((m) => m.versionTools());
+  const { evaluateWorkbook, display, readInput } = await import("/app/editor/sheet.js?v=54880234vh3").then((m) => m.versionTools());
   const calc = evaluateWorkbook({ sheets });
   const show = (s) => {
     tabs.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.id === s.id));

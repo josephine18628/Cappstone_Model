@@ -38,7 +38,7 @@
     var file = sheetImport.files[0];
     sheetImport.value = "";
     if (!file) return;
-    if (!/\.(xlsx|csv|tsv)$/i.test(file.name)) return K.toast("Choose an Excel (.xlsx) or CSV file.");
+    if (!/\.(xlsx|xls|csv|tsv)$/i.test(file.name)) return K.toast("Choose an Excel (.xlsx or .xls) or CSV file.");
     if (file.size > 3 * 1024 * 1024) return K.toast("That file is over 3 MB: create a blank spreadsheet and use Import inside it.");
     try {
       var buf = new Uint8Array(await file.arrayBuffer());

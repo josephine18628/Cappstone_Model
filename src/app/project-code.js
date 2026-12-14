@@ -130,10 +130,30 @@
     S.main = el("div", { class: "code-main" });
     S.commitsBox = el("div", { class: "code-commits" });
     var parts = [head].concat(notices);
-    if (i.you.canRead) parts.push(S.main, S.commitsBox);
+    // Files, and the repository's CI, issues, pull requests and security (project-code-work.js)
+    var sections = [["files", "Files"], ["actions", "Actions"], ["issues", "Issues"], ["pulls", "Pull requests"], ["security", "Security"]];
+    S.section = S.section || "files";
+    var body = el("div", { class: "code-section" });
+    var tabs = el("div", { class: "range code-tabs", role: "tablist", "aria-label": "Repository" }, sections.map(function (x) {
+      var on = x[0] === S.section;
+      var b = el("button", { type: "button", role: "tab", class: on ? "on" : "", "aria-selected": String(on), text: x[1] });
+      b.addEventListener("click", function () { S.section = x[0]; tabs.querySelectorAll("button").forEach(function (t) { var o = t === b; t.classList.toggle("on", o); t.setAttribute("aria-selected", String(o)); }); showSection(body); });
+      return b;
+    }));
+    if (i.you.canRead) parts.push(tabs, body);
     var out = card(parts, "code-repo-card");
-    if (i.you.canRead) { drawMain(); loadCommits(); }
+    if (i.you.canRead) showSection(body);
     return out;
+  }
+
+  function showSection(body) {
+    if (S.section === "files" || !window.KowariCodeWork) {
+      body.replaceChildren(S.main, S.commitsBox);
+      drawMain();
+      loadCommits();
+      return;
+    }
+    body.replaceChildren(window.KowariCodeWork.section(S.section, { base: base(), info: S.info }));
   }
 
   function branchPicker() {

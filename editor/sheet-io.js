@@ -1,7 +1,7 @@
 // Excel (.xlsx) and CSV in and out. ExcelJS is large, so this file loads only when someone imports or downloads.
 // Kept: values, formulas (with their results), number formats, fonts, fills, alignment, borders, merges, column
 // widths, row heights, hidden rows/columns, frozen panes, notes, dropdown lists, conditional formatting, tab
-// colours and hidden sheets. Kowari's charts aren't written into .xlsx files (ExcelJS can't create charts).
+// colours, hidden sheets and charts (added by sheet-xlsx-charts.js, since ExcelJS can't create them).
 import { a1, parseRange, formatRange, key } from "../lib/sheets/address.js";
 import { readInput, display, isError, toSerial } from "../lib/sheets/values.js";
 import { parseDelimited } from "../lib/sheets/clipboard.js";
@@ -119,8 +119,14 @@ export async function exportXlsx(sheet, title) {
     }
     if (s.filter && s.filter.range) ws.autoFilter = s.filter.range;
   }
-  const buffer = await book.xlsx.writeBuffer();
-  download(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), fileName(title, "xlsx"));
+  let bytes = new Uint8Array(await book.xlsx.writeBuffer());
+  // Charts are added to the file afterwards (ExcelJS can't write them), linked to the same cells
+  if (charts) {
+    const { addCharts, chartRefs } = await import("./sheet-xlsx-charts.js");
+    const valueAt = (name, r, c) => { const x = sheet.wb.sheetByName(name); return x ? sheet.calc.value(x.id, r, c) : null; };
+    bytes = addCharts(bytes, sheet.dump().map((s) => ({ name: s.name, charts: (s.charts || []).map((ch) => ({ ...ch, refs: chartRefs(ch, s.name, valueAt) })) })));
+  }
+  download(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), fileName(title, "xlsx"));
   return { charts };
 }
 // Serial dates as JS dates in UTC (what ExcelJS expects)
@@ -207,6 +213,13 @@ export function exportCsv(sheet, title) {
 }
 
 // ---------- import ----------
+async function xlsToXlsx(bytes) {
+  const XLSX = await import("xlsx");
+  let book;
+  try { book = XLSX.read(bytes, { type: "array", cellFormula: true, cellStyles: true, cellNF: true, cellDates: true }); }
+  catch { throw new Error("That file couldn't be read as an Excel 97–2003 (.xls) workbook."); }
+  return new Uint8Array(XLSX.write(book, { bookType: "xlsx", type: "array", cellStyles: true }));
+}
 const MAX_IMPORT_CELLS = 500000;
 // A typed value Kowari would read differently (a number-looking ID, a date-looking code) stays text
 const asText = (s) => (readInput(s).kind === "text" ? s : "'" + s);
@@ -226,10 +239,14 @@ export async function importFile(file) {
     widest.forEach((len, c) => { const w = Math.min(320, Math.max(64, Math.round(len * 7.2 + 16))); if (Math.abs(w - 100) > 8) cols[c] = { w }; });
     return { sheets: [{ name: cleanSheetName(name) || "Sheet1", cells, styles: {}, cols, freeze: rows.length > 1 ? { rows: 1, cols: 0 } : null }], warnings: n > MAX_IMPORT_CELLS ? [`Only the first ${MAX_IMPORT_CELLS.toLocaleString()} cells were imported.`] : [] };
   }
-  if (!/\.xlsx$/i.test(file.name)) throw new Error("Choose an Excel workbook (.xlsx) or a CSV file. For an older .xls file, save it as .xlsx first.");
+  let bytes = new Uint8Array(await file.arrayBuffer());
+  // Excel 97–2003 (.xls) files are converted to .xlsx first (SheetJS), then read like any workbook
+  const ole = bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0;
+  if (ole || /\.xls$/i.test(file.name)) bytes = await xlsToXlsx(bytes);
+  else if (!/\.xlsx$/i.test(file.name) && !(bytes[0] === 0x50 && bytes[1] === 0x4b)) throw new Error("Choose an Excel workbook (.xlsx or .xls) or a CSV file.");
   const X = await excel();
   const book = new X.Workbook();
-  try { await book.xlsx.load(await file.arrayBuffer()); } catch { throw new Error("That file couldn't be read as an Excel workbook."); }
+  try { await book.xlsx.load(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)); } catch { throw new Error("That file couldn't be read as an Excel workbook."); }
   const warnings = [];
   const sheets = [];
   let total = 0;
@@ -290,6 +307,25 @@ export async function importFile(file) {
   // Excel files may hold charts and images; ExcelJS reads neither, so say so
   if (book.worksheets.some((ws) => (ws.getImages ? ws.getImages().length : 0))) warnings.push("Images in the file weren't imported.");
   if (!sheets.length) throw new Error("That workbook has no sheets.");
+  // Charts (ExcelJS doesn't read them): standard Excel charts become live Kowari charts on their sheets
+  try {
+    const { readCharts } = await import("./sheet-xlsx-charts.js");
+    const found = readCharts(bytes);
+    for (const s of sheets) {
+      const list = found.charts[s.name] || Object.entries(found.charts).find(([n]) => cleanSheetName(n) === s.name)?.[1];
+      if (!list) continue;
+      // Size charts placed between two cells from this sheet's own column widths and row heights
+      const colW = (c) => (s.cols[c] && s.cols[c].w) || 100, rowH = (r) => (s.rows[r] && s.rows[r].h) || 24;
+      s.charts = list.map(({ to, ...ch }) => {
+        if (!to) return ch;
+        let w = to.dx - (ch.anchor.dx || 0), h = to.dy - (ch.anchor.dy || 0);
+        for (let c = ch.anchor.c; c < to.c; c++) w += colW(c);
+        for (let r = ch.anchor.r; r < to.r; r++) h += rowH(r);
+        return { ...ch, w: Math.min(1200, Math.max(200, w)), h: Math.min(900, Math.max(150, h)) };
+      });
+    }
+    if (found.skipped) warnings.push(`${found.skipped} chart${found.skipped === 1 ? "" : "s"} couldn't be read and ${found.skipped === 1 ? "was" : "were"} left out.`);
+  } catch { warnings.push("The file's charts couldn't be read."); }
   return { sheets, warnings: [...new Set(warnings)].slice(0, 6) };
 }
 function cellInput(cell) {

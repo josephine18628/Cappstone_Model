@@ -20,6 +20,13 @@ function inkOn(bg, fallback) {
   const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
   return lum > 0.55 ? "#202020" : "#f4f4f4";
 }
+// Text size in pixels. Points are 4/3 of a pixel, but Kowari's default font (Geist) is wider than Excel's
+// Calibri, so it's drawn a little smaller: numbers that fit a column in Excel fit here too.
+export function pxSize(style) {
+  const pt = (style && style.fs) || 11;
+  return style && style.ff ? pt * (4 / 3) : pt * 1.2;
+}
+const DEFAULT_LINE = 24; // pixels in a "line" of wheel scrolling
 const REF_COLORS = ["#2a78d6", "#d93025", "#7b2fbf", "#188038", "#e37400", "#c5167f", "#0f9fb5"];
 
 export class Grid {
@@ -100,6 +107,49 @@ export class Grid {
     this.canvas.style.height = `${this.h}px`;
     this.draw();
   }
+  // Scrolling moves by whole rows and columns, as in Excel, so no row is left half under the frozen panes or
+  // the headers. Wheel and trackpad movement add up until it's worth a row (or column), then the grid steps.
+  wheel(e) {
+    const line = e.deltaMode === 1 ? DEFAULT_LINE : e.deltaMode === 2 ? this.h : 1;
+    let dx = e.deltaX * line, dy = e.deltaY * line;
+    if (e.shiftKey && !dx) { dx = dy; dy = 0; } // shift + wheel scrolls sideways
+    this.acc = this.acc || { x: 0, y: 0 };
+    this.acc.x += dx;
+    this.acc.y += dy;
+    this.wheeling = true;
+    clearTimeout(this.wheelTimer);
+    this.wheelTimer = setTimeout(() => { this.wheeling = false; this.acc = { x: 0, y: 0 }; }, 160);
+    const step = (pos, acc, arr, frozen, max) => {
+      // The index of the first scrolled row/column now, and how far each step is
+      let i = this.find(frozen + pos, arr);
+      let moved = 0;
+      while (acc > 0 && i < arr.length - 2) { const size = Math.max(1, arr[i + 1] - arr[i]); if (acc < size * 0.5 && moved) break; if (acc < size * 0.5) break; acc -= size; i++; moved++; }
+      while (acc < 0 && i > 0) { const size = Math.max(1, arr[i] - arr[i - 1]); if (-acc < size * 0.5) break; acc += size; i--; moved++; }
+      return { target: Math.max(0, Math.min(max, arr[i] - frozen)), acc, moved };
+    };
+    const sc = this.scroller;
+    const maxY = sc.scrollHeight - sc.clientHeight, maxX = sc.scrollWidth - sc.clientWidth;
+    if (Math.abs(this.acc.y) >= 1) {
+      const r = step(this.sy, this.acc.y, this.rowPos, this.frozenH, maxY);
+      if (r.moved) { this.acc.y = r.acc; sc.scrollTop = r.target; }
+    }
+    if (Math.abs(this.acc.x) >= 1) {
+      const c = step(this.sx, this.acc.x, this.colPos, this.frozenW, maxX);
+      if (c.moved) { this.acc.x = c.acc; sc.scrollLeft = c.target; }
+    }
+  }
+  // Line the scroll position up with the nearest row and column edges
+  snap() {
+    const sc = this.scroller;
+    const near = (pos, arr, frozen) => {
+      const i = this.find(frozen + pos, arr);
+      const a = arr[i] - frozen, b = (arr[i + 1] ?? arr[i]) - frozen;
+      return pos - a <= b - pos ? a : b;
+    };
+    const y = near(this.sy, this.rowPos, this.frozenH), x = near(this.sx, this.colPos, this.frozenW);
+    if (Math.abs(y - this.sy) >= 1 && y <= sc.scrollHeight - sc.clientHeight) sc.scrollTop = y;
+    if (Math.abs(x - this.sx) >= 1 && x <= sc.scrollWidth - sc.clientWidth) sc.scrollLeft = x;
+  }
   get sx() { return this.scroller.scrollLeft; }
   get sy() { return this.scroller.scrollTop; }
   // Index whose start is ≤ pos (binary search on prefix sums)
@@ -161,13 +211,16 @@ export class Grid {
   reveal(r, c) {
     const rect = this.cellRect(r, c);
     const left = this.hw + this.frozenW, top = this.hh + this.frozenH;
+    // Always to a row/column edge: up or left, the cell becomes the first one; down or right, the scroll goes
+    // to the first edge that shows the whole cell
+    const ceilEdge = (pos, arr, frozen) => { const i = this.find(frozen + pos, arr); return arr[i] - frozen < pos ? arr[i + 1] - frozen : arr[i] - frozen; };
     if (c >= this.fc) {
-      if (rect.x < left) this.scroller.scrollLeft -= left - rect.x;
-      else if (rect.x + rect.w > this.w - 14) this.scroller.scrollLeft += rect.x + rect.w - this.w + 14;
+      if (rect.x < left) this.scroller.scrollLeft = this.colPos[c] - this.frozenW;
+      else if (rect.x + rect.w > this.w - 14) this.scroller.scrollLeft = ceilEdge(this.sx + rect.x + rect.w - this.w + 14, this.colPos, this.frozenW);
     }
     if (r >= this.fr) {
-      if (rect.y < top) this.scroller.scrollTop -= top - rect.y;
-      else if (rect.y + rect.h > this.h - 14) this.scroller.scrollTop += rect.y + rect.h - this.h + 14;
+      if (rect.y < top) this.scroller.scrollTop = this.rowPos[r] - this.frozenH;
+      else if (rect.y + rect.h > this.h - 14) this.scroller.scrollTop = ceilEdge(this.sy + rect.y + rect.h - this.h + 14, this.rowPos, this.frozenH);
     }
   }
 
@@ -181,7 +234,7 @@ export class Grid {
     });
   }
   font(style, z = this.zoom) {
-    const size = ((style && style.fs) || 11) * (4 / 3) * z;
+    const size = pxSize(style) * z;
     const family = (style && style.ff) || "var(--sg-font)";
     const fam = family === "var(--sg-font)" ? getComputedStyle(this.host).getPropertyValue("--sg-font").trim() || "Geist, Arial, sans-serif" : `${family}, Arial, sans-serif`;
     return `${style && style.i ? "italic " : ""}${style && style.b ? "700 " : "400 "}${size.toFixed(1)}px ${fam}`;
@@ -285,7 +338,7 @@ export class Grid {
       let text = String(cell.text);
       const align = style.ha || cell.align || "left";
       const valign = style.va || "bottom";
-      const lineH = ((style.fs || 11) * (4 / 3) * 1.25) * z;
+      const lineH = pxSize(style) * 1.25 * z;
       let avail = rect.w - PAD * 2 * z - (style.indent || 0) * 10 * z;
       let clipW = rect.w;
       if (style.wrap) {
@@ -326,7 +379,7 @@ export class Grid {
       ctx.rect(rect.x + 1, rect.y, clipW - 1, rect.h);
       ctx.clip();
       ctx.textBaseline = "alphabetic";
-      const size = (style.fs || 11) * (4 / 3) * z;
+      const size = pxSize(style) * z;
       const baseline = valign === "top" ? rect.y + PAD * z + size : valign === "middle" ? rect.y + rect.h / 2 + size * 0.36 : rect.y + rect.h - PAD * z - 1;
       this.fillAligned(text.split("\n")[0], { ...rect, w: align === "left" ? clipW : rect.w }, align, baseline, font, style);
       ctx.restore();
@@ -343,7 +396,7 @@ export class Grid {
     const x = align === "right" ? rect.x + rect.w - PAD * z - w - indent : align === "center" ? rect.x + (rect.w - w) / 2 : rect.x + PAD * z + indent;
     ctx.fillText(text, x, y);
     if (style.u || style.s) {
-      const size = (style.fs || 11) * (4 / 3) * z;
+      const size = pxSize(style) * z;
       ctx.fillRect(x, style.u ? y + 2 * z : y - size * 0.3, w, Math.max(1, z));
     }
   }
@@ -607,10 +660,14 @@ export class Grid {
     const sc = this.scroller;
     sc.addEventListener("scroll", () => { this.draw(); if (this.on.scroll) this.on.scroll(); });
     sc.addEventListener("wheel", (e) => {
-      if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
-      this.on.zoom?.(Math.round((this.zoom - Math.sign(e.deltaY) * 0.1) * 10) / 10);
+      if (e.ctrlKey || e.metaKey) { this.on.zoom?.(Math.round((this.zoom - Math.sign(e.deltaY) * 0.1) * 10) / 10); return; }
+      this.wheel(e);
     }, { passive: false });
+    // Dragging the scrollbar moves by pixels; when it stops, settle on a row and column edge
+    const settle = () => { if (!this.wheeling) this.snap(); };
+    if ("onscrollend" in sc) sc.addEventListener("scrollend", settle);
+    else sc.addEventListener("scroll", () => { clearTimeout(this.settleTimer); this.settleTimer = setTimeout(settle, 140); });
     sc.addEventListener("pointerdown", (e) => this.down(e));
     // Clicking cells mustn't move keyboard focus onto the scroller (typing goes to the editor's own input);
     // the scrollbars themselves keep their normal behaviour

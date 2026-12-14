@@ -33,9 +33,11 @@
     "docx": "^9.16.2",
     "exceljs": "4.4.0",
     "fast-formula-parser": "1.0.19",
+    "fflate": "0.8.2",
     "lucide": "^1.91.0",
     "mammoth": "^1.13.1",
     "ssf": "0.11.2",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "y-codemirror.next": "0.3.6",
     "y-partyserver": "2.2.0",
     "yjs": "13.6.33"

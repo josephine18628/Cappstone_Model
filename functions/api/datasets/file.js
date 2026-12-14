@@ -6,7 +6,7 @@ import { parseDatasetId, resolveDataset } from "../../../lib/datasets/index.js";
 import { LIMITS, retryAfter, recordAttempt } from "../../../lib/ratelimit.js";
 
 export const MAX_FILE_BYTES = 30 * 1024 * 1024;
-export const SHEET_FILE = /\.(csv|tsv|xlsx)(\?|#|$)|\((csv|tsv|xlsx)\)$/i;
+export const SHEET_FILE = /\.(csv|tsv|xlsx|xls)(\?|#|$)|\((csv|tsv|xlsx|xls)\)$/i;
 
 // The files of a dataset that open as spreadsheets: [{ name, url }]
 export function sheetFiles(dataset) {
@@ -61,10 +61,11 @@ export async function onRequestGet({ request, env, data }) {
   const body = new Uint8Array(size);
   let at = 0;
   for (const p of parts) { body.set(p, at); at += p.byteLength; }
-  // Excel files start with PK (a zip); anything else is read as text (CSV)
+  // .xlsx files start with PK (a zip), .xls files with the OLE signature; anything else is read as text (CSV)
   const isXlsx = body[0] === 0x50 && body[1] === 0x4b;
-  const base = String(file.name || "data").replace(/\s*\((csv|tsv|xlsx|excel)\)\s*$/i, "").replace(/\.(csv|tsv|xlsx)$/i, "").trim() || "data";
-  const name = `${base}.${isXlsx ? "xlsx" : /\.tsv(\?|$)|\(tsv\)/i.test(file.name + file.url) ? "tsv" : "csv"}`;
+  const isXls = body[0] === 0xd0 && body[1] === 0xcf && body[2] === 0x11 && body[3] === 0xe0;
+  const base = String(file.name || "data").replace(/\s*\((csv|tsv|xlsx|xls|excel)\)\s*$/i, "").replace(/\.(csv|tsv|xlsx|xls)$/i, "").trim() || "data";
+  const name = `${base}.${isXlsx ? "xlsx" : isXls ? "xls" : /\.tsv(\?|$)|\(tsv\)/i.test(file.name + file.url) ? "tsv" : "csv"}`;
   return new Response(body, {
     headers: { "Content-Type": "application/octet-stream", "X-File-Name": encodeURIComponent(name), "Cache-Control": "private, no-store" },
   });
