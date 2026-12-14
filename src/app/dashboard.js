@@ -25,7 +25,19 @@
     done++;
     document.querySelector("[data-progress]").style.width = done * 20 + "%";
     document.querySelector("[data-progress-label]").textContent = done + " of 5";
+    if (done >= 5) finishSetup(true);
   }
+
+  // All five steps done: the Get started card goes away for good, and its neighbour takes the row
+  function finishSetup(save) {
+    var card = document.querySelector("[data-setup]");
+    if (!card) return;
+    var grid = card.parentNode;
+    card.remove();
+    Array.prototype.forEach.call(grid.children, function (c) { c.style.gridColumn = "1 / -1"; });
+    if (save) try { localStorage.setItem("kowari-setup-done", "1"); } catch (e) {}
+  }
+  try { if (localStorage.getItem("kowari-setup-done") === "1") finishSetup(false); } catch (e) {}
 
   K.api("/api/team").then(function (team) {
     var people = 1 + team.members.length;

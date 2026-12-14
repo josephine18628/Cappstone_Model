@@ -30,6 +30,7 @@ Settings → Agents shows these instructions, creates personal access tokens (sh
 | --- | --- |
 | You | `get_me` |
 | Documents | `list_templates`, `list_documents`, `create_document`, `read_document`, `write_document`, `replace_text`, `add_image`, `add_diagram_to_document`, `update_document`, `save_version`, `document_history` |
+| LaTeX | `write_latex_file`, `compile_latex` (plus `create_document` with `latex-ashesi`, `latex-ieee` or `latex-article`, and `read_document` with `file`) |
 | Research | `search_papers`, `get_paper` (with `read_full_text`: conclusion, future work and limitations from HTML, CORE, PDF or OCR), `search_datasets`, `get_dataset` |
 | Library | `list_library`, `save_paper`, `create_collection` |
 | Projects | `list_projects`, `get_project`, `create_project`, `update_project`, `list_milestones`, `create_milestone`, `update_milestone` |

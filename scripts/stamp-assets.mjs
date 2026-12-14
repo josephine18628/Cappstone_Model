@@ -11,6 +11,7 @@ const files = [
   ...readdirSync(root).filter((f) => f.endsWith(".html")).map((f) => join(root, f)),
   join(root, "app/doc.js"),
   join(root, "app/doc-print.js"),
+  join(root, "app/tex-page.js"),
 ];
 let changed = 0;
 for (const file of files) {

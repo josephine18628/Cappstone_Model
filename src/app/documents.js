@@ -20,7 +20,7 @@
     button.disabled = true;
     try {
       var res = await K.api("/api/documents", { method: "POST", body: { template: template, projectId: projectSelect.value || null } });
-      location.href = "/doc?id=" + encodeURIComponent(res.document.id);
+      location.href = (template.indexOf("latex-") === 0 ? "/tex?id=" : "/doc?id=") + encodeURIComponent(res.document.id);
     } catch (err) {
       K.toast(err.message);
       button.disabled = false;
@@ -40,8 +40,9 @@
     }
     list.append(el("h2", { class: "section-title", text: "Recent" }));
     data.documents.forEach(function (d) {
-      var meta = [d.template === "ashesi" ? "Ashesi template" : d.template === "proposal" ? "Proposal template" : null, d.projectTitle ? "In " + d.projectTitle : "Private", d.role === "owner" ? null : "Owned by " + d.ownerName, "Edited " + when(d.updatedAt) + (d.lastEditedBy ? " by " + d.lastEditedBy : "")].filter(Boolean).join(" · ");
-      list.append(el("a", { class: "doc-row", href: "/doc?id=" + encodeURIComponent(d.id) }, [
+      var TPL = { ashesi: "Ashesi template", proposal: "Proposal template", "latex-ashesi": "LaTeX · Ashesi", "latex-ieee": "LaTeX · IEEE", "latex-article": "LaTeX" };
+      var meta = [TPL[d.template] || null, d.projectTitle ? "In " + d.projectTitle : "Private", d.role === "owner" ? null : "Owned by " + d.ownerName, "Edited " + when(d.updatedAt) + (d.lastEditedBy ? " by " + d.lastEditedBy : "")].filter(Boolean).join(" · ");
+      list.append(el("a", { class: "doc-row", href: (String(d.template).indexOf("latex-") === 0 ? "/tex?id=" : "/doc?id=") + encodeURIComponent(d.id) }, [
         el("span", { class: "doc-icon", html: K.fileIcon("document") }),
         el("span", { class: "doc-text" }, [el("b", { text: d.title || "Untitled" }), el("span", { class: "muted", text: meta })]),
         el("span", { html: K.icon("chev") }),

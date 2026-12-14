@@ -238,6 +238,8 @@
     var scroll = viewEl.querySelector(".tl-scroll");
     var keepScroll = scroll ? scroll.scrollLeft : null;
     page.replaceChildren(header(), toolbar(), viewEl);
+    // Messages need the whole screen: a compact header so the conversation and composer fit
+    page.classList.toggle("compact", state.tab === "messages");
     drawView();
     if (keepScroll !== null) { var s = viewEl.querySelector(".tl-scroll"); if (s) s.scrollLeft = keepScroll; }
     if (state.drawerTask) refreshDrawer();

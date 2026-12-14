@@ -6,7 +6,7 @@
 // request here through a Durable Object binding with the user's identity in trusted headers.
 import { YServer } from "y-partyserver";
 import * as Y from "yjs";
-import { readContent, applyEdit, headings, wordCount as countWords } from "./content.js";
+import { readContent, readFiles, applyEdit, headings, wordCount as countWords } from "./content.js";
 
 const SESSION_GAP_MS = 5 * 60 * 1000; // edits closer together than this belong to one session
 const MAX_VERSIONS = 100;
@@ -197,7 +197,7 @@ export class DocumentRoom extends YServer {
     // Content as ProseMirror JSON, for agents reading the document
     if (request.method === "GET" && path === "/content") {
       const meta = this.document.getMap("meta");
-      return json({ initialized: Boolean(meta.get("initialized")), meta: meta.toJSON(), content: readContent(this.document), headings: headings(this.document), words: countWords(this.document) });
+      return json({ initialized: Boolean(meta.get("initialized")), meta: meta.toJSON(), content: readContent(this.document), files: readFiles(this.document), headings: headings(this.document), words: countWords(this.document) });
     }
 
     // Edits from an agent: { meta?, edits: [{ op, nodes, heading, level, find, replace, all }] }.
@@ -207,7 +207,7 @@ export class DocumentRoom extends YServer {
       const body = await request.json().catch(() => ({}));
       const edits = Array.isArray(body.edits) ? body.edits.slice(0, 20) : [];
       // Anything that removes text first keeps a version to go back to
-      if (edits.some((e) => e.op === "replace" || e.op === "section_replace" || e.op === "replace_text")) {
+      if (edits.some((e) => e.op === "replace" || e.op === "section_replace" || e.op === "replace_text" || e.op === "set_file" || e.op === "delete_file")) {
         this.sql(`INSERT INTO meta (key, value) VALUES ('dirty', '1') ON CONFLICT(key) DO UPDATE SET value = '1'`);
         this.saveVersion(`Before ${user.name} edited`);
       }

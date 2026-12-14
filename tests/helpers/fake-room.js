@@ -1,7 +1,7 @@
 // A stand-in for the kowari-collab Durable Object: the same content code (collab/content.js) on a real
 // Y.Doc per document, behind the internal HTTP paths the Pages app uses.
 import * as Y from "../../collab/node_modules/yjs/dist/yjs.mjs";
-import { readContent, applyEdit, headings, wordCount } from "../../collab/content.js";
+import { readContent, readFiles, applyEdit, headings, wordCount } from "../../collab/content.js";
 
 export function fakeRooms() {
   const docs = new Map();
@@ -21,7 +21,7 @@ export function fakeRooms() {
         const user = { id: request.headers.get("x-kowari-user-id"), name: decodeURIComponent(request.headers.get("x-kowari-user-name") || "") };
         if (path === "/content") {
           const meta = ydoc.getMap("meta");
-          return reply({ initialized: Boolean(meta.get("initialized")), meta: meta.toJSON(), content: readContent(ydoc), headings: headings(ydoc), words: wordCount(ydoc) });
+          return reply({ initialized: Boolean(meta.get("initialized")), meta: meta.toJSON(), content: readContent(ydoc), files: readFiles(ydoc), headings: headings(ydoc), words: wordCount(ydoc) });
         }
         if (path === "/apply") {
           const body = await request.json();

@@ -99,6 +99,8 @@ function sectionEnd(doc, heading) {
 
 // Apply one edit. Returns { ok } or { error, headings } (so the caller can say what's there).
 export function applyEdit(doc, edit) {
+  const fileResult = applyFileEdit(doc, edit);
+  if (fileResult) return fileResult;
   const fragment = doc.getXmlFragment("default");
   const nodes = (edit.nodes || []).map(toY);
   const where = () => ({ error: `No heading matches “${edit.heading}”.`, headings: headings(doc).map((h) => ({ level: h.level, text: h.text })) });
@@ -156,6 +158,65 @@ export function applyEdit(doc, edit) {
     }
   }
   return { error: "Unknown edit." };
+}
+
+// ---------- LaTeX projects (files in ydoc.getMap("files")) ----------
+
+export function readFiles(doc) {
+  const out = {};
+  doc.getMap("files").forEach((v, path) => {
+    out[path] = v instanceof Y.Text ? { text: v.toString() } : v && v.url ? { url: v.url } : { image: true, bytes: Math.round(((v && v.data) || "").length * 0.75) };
+  });
+  return out;
+}
+
+function setFile(doc, path, value) {
+  const files = doc.getMap("files");
+  if (typeof value !== "string") { files.set(path, value); return; }
+  const current = files.get(path);
+  if (current instanceof Y.Text) {
+    // Replace only what changed (common prefix/suffix), so collaborators' cursors stay put
+    const old = current.toString();
+    let start = 0;
+    while (start < old.length && start < value.length && old[start] === value[start]) start++;
+    let end = 0;
+    while (end < old.length - start && end < value.length - start && old[old.length - 1 - end] === value[value.length - 1 - end]) end++;
+    if (old.length - start - end) current.delete(start, old.length - start - end);
+    if (value.length - start - end) current.insert(start, value.slice(start, value.length - end));
+    return;
+  }
+  const y = new Y.Text();
+  y.insert(0, value);
+  files.set(path, y);
+}
+
+export function applyFileEdit(doc, edit) {
+  const safe = (p) => typeof p === "string" && /^[\w.-]+(\/[\w.-]+)*$/.test(p) && !p.split("/").includes("..");
+  if (edit.op === "latex_init") {
+    const meta = doc.getMap("meta");
+    if (meta.get("initialized")) return { ok: true, already: true };
+    for (const [path, value] of Object.entries(edit.files || {})) if (safe(path)) setFile(doc, path, value);
+    meta.set("main", edit.main || "main.tex");
+    if (edit.template) meta.set("template", edit.template);
+    meta.set("initialized", true);
+    return { ok: true };
+  }
+  if (edit.op !== "set_file" && edit.op !== "delete_file") return null; // not a file edit
+  if (!safe(edit.path)) return { error: "Use a file name like chapters/introduction.tex." };
+  if (edit.op === "set_file") {
+    const value = edit.url ? { url: String(edit.url) } : String(edit.text ?? "");
+    if (edit.append && typeof value === "string") {
+      const current = doc.getMap("files").get(edit.path);
+      setFile(doc, edit.path, (current instanceof Y.Text ? current.toString() : "") + value);
+    } else setFile(doc, edit.path, value);
+    return { ok: true };
+  }
+  if (edit.op === "delete_file") {
+    if (doc.getMap("meta").get("main") === edit.path) return { error: "That's the main file; it can't be deleted." };
+    if (!doc.getMap("files").has(edit.path)) return { error: `There's no file called ${edit.path}.` };
+    doc.getMap("files").delete(edit.path);
+    return { ok: true };
+  }
 }
 
 export function wordCount(doc) {

@@ -140,9 +140,22 @@
       }).catch(function (err) { list.replaceChildren(el("p", { class: "muted", text: err.message })); });
     } else paint(true);
     startPolling();
-    setTimeout(function () { composer.input.focus(); }, 50);
+    setTimeout(function () { fitToScreen(); composer.input.focus({ preventScroll: true }); }, 0);
     return root;
   }
+
+  // The conversation fills exactly what's left of the screen below the tabs, so the composer is
+  // always in view (desktop, tablet and phone; dvh follows mobile toolbars and keyboards)
+  function fitToScreen() {
+    if (!S || !S.list || !document.body.contains(S.list)) return;
+    var layout = S.list.closest(".msg-layout");
+    window.scrollTo(0, 0);
+    var top = layout.getBoundingClientRect().top;
+    layout.style.setProperty("--msg-top", Math.max(0, Math.round(top + 12)) + "px");
+    if (nearBottom() || !S.scrolled) S.list.scrollTop = S.list.scrollHeight;
+  }
+  window.addEventListener("resize", fitToScreen);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", fitToScreen);
 
   function nearBottom() { return S.list.scrollHeight - S.list.scrollTop - S.list.clientHeight < 80; }
 
@@ -310,17 +323,34 @@
       var kind = m[2], q = m[3].toLowerCase();
       sug.start = upto.length - m[3].length - 1;
       sug.kind = kind;
-      if (kind === "@") sug.items = S.people.filter(function (p) { return p.email !== ctx.state.me.email && (!q || p.name.toLowerCase().indexOf(q) > -1 || p.email.indexOf(q) === 0); }).slice(0, 6).map(function (p) { return { label: p.name, sub: p.email, avatar: p, value: p }; });
+      if (kind === "@") {
+        // Match any word of the name (first name, surname) or the start of the email
+        var others = S.people.filter(function (p) { return p.email !== ctx.state.me.email; });
+        sug.items = others.filter(function (p) { return !q || p.name.toLowerCase().split(/\s+/).some(function (w) { return w.indexOf(q) === 0; }) || p.name.toLowerCase().indexOf(q) > -1 || p.email.indexOf(q) === 0; })
+          .slice(0, 8).map(function (p) { return { label: p.name, sub: p.email, avatar: p, value: p }; });
+        if (!sug.items.length) return showEmpty(others.length ? "No one on this project matches “" + q + "”" : "No teammates on this project yet", !others.length);
+      }
       else if (kind === "#") sug.items = (ctx.state.data ? ctx.state.data.tasks : S.tasks).filter(function (t) { return !q || t.title.toLowerCase().indexOf(q) > -1; }).slice(0, 7).map(function (t) { return { label: t.title, status: t.status, value: t }; });
       else {
         if (q.length < 2) return hide();
         sug.items = searchEmoji(q, 8).map(function (x) { return { label: ":" + x.k.split(" ")[0] + ":", emoji: x.e, value: x.e }; });
       }
       if (!sug.items.length) return hide();
+      if (sug.kind !== sug.lastKind || q !== sug.lastQ) sug.active = 0;
+      sug.lastKind = sug.kind; sug.lastQ = q;
       sug.active = Math.min(sug.active, sug.items.length - 1);
       drawSuggest();
     }
     function hide() { suggest.hidden = true; sug.items = []; sug.kind = null; }
+    // The @ panel stays visible even when nobody matches, so it's clear what happened
+    function showEmpty(text, invite) {
+      sug.items = [];
+      suggest.hidden = false;
+      suggest.replaceChildren.apply(suggest, [
+        el("p", { class: "msg-suggest-title", text: "Mention" }),
+        el("p", { class: "msg-suggest-empty" }, [text, invite ? el("a", { href: "/team", text: " Invite teammates" }) : null]),
+      ]);
+    }
     function drawSuggest() {
       suggest.hidden = false;
       suggest.replaceChildren.apply(suggest, [el("p", { class: "msg-suggest-title", text: sug.kind === "@" ? "Mention" : sug.kind === "#" ? "Link a task" : "Emoji" })].concat(sug.items.map(function (it, i) {
@@ -376,6 +406,7 @@
     input.addEventListener("input", function () { fit(); trigger(); try { sessionStorage.setItem("kowari-draft-" + S.pid, input.value); } catch (e) {} });
     input.addEventListener("click", trigger);
     input.addEventListener("keydown", function (e) {
+      if (!suggest.hidden && !sug.items.length && e.key === "Escape") { e.preventDefault(); hide(); return; }
       if (!suggest.hidden && sug.items.length) {
         if (e.key === "ArrowDown") { e.preventDefault(); sug.active = (sug.active + 1) % sug.items.length; drawSuggest(); return; }
         if (e.key === "ArrowUp") { e.preventDefault(); sug.active = (sug.active - 1 + sug.items.length) % sug.items.length; drawSuggest(); return; }

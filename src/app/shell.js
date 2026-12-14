@@ -120,10 +120,10 @@
   }
 
   // DiceBear profile pictures (https://www.dicebear.com); the server stores only { style, seed }
-  var AVATAR_BG = "b6e3f4,c0aede,d1d4f9,ffd5dc,ffdfbf,c3f53c";
   function avatarUrl(avatar, size) {
     if (!avatar || !avatar.style) return "";
-    return "https://api.dicebear.com/9.x/" + encodeURIComponent(avatar.style) + "/svg?seed=" + encodeURIComponent(avatar.seed) + "&size=" + (size || 64) + "&backgroundColor=" + AVATAR_BG;
+    // Served and cached by Kowari (functions/avatars), which fetches each picture from DiceBear once
+    return "/avatars/" + encodeURIComponent(avatar.style) + "/" + encodeURIComponent(avatar.seed) + ".svg";
   }
 
   // An <img> profile picture that falls back to initials if DiceBear can't be reached
@@ -136,8 +136,8 @@
     if (avatar && avatar.style) {
       var img = document.createElement("img");
       img.alt = "";
+      // Not lazy: the image isn't in the page until it has loaded, and a detached lazy image never loads
       img.src = avatarUrl(avatar, 96);
-      img.loading = "lazy";
       img.onload = function () { holder.textContent = ""; holder.appendChild(img); holder.classList.add("has-img"); };
     }
     return holder;

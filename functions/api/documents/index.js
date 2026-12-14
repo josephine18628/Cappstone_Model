@@ -25,7 +25,8 @@ export async function onRequestGet({ env, data }) {
 export async function onRequestPost({ request, env, data }) {
   const body = (await readJson(request)) || {};
   const template = TEMPLATES.includes(body.template) ? body.template : "blank";
-  const title = cleanText(body.title, 200) || (template === "ashesi" ? "Applied Project Report" : template === "proposal" ? "Capstone Proposal" : "Untitled");
+  const DEFAULT_TITLES = { ashesi: "Applied Project Report", proposal: "Capstone Proposal", "latex-ashesi": "Applied Project Report", "latex-ieee": "IEEE Paper", "latex-article": "LaTeX Article" };
+  const title = cleanText(body.title, 200) || DEFAULT_TITLES[template] || "Untitled";
   let projectId = null;
   if (body.projectId) {
     const access = await visibleProject(env, body.projectId, data.user);

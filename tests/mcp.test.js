@@ -146,3 +146,29 @@ test("agents read and post project messages, labelled as sent via the agent", as
   assert.equal(read.messages[0].from, "Ama Mensah (via Claude)");
   assert.equal(read.messages[0].text, "Weekly summary: 3 tasks done 🎉");
 });
+
+test("agents create an Ashesi LaTeX project, add a chapter and compile it", async () => {
+  const { call, rooms } = setup();
+  const created = ok(await call("create_document", { title: "Tutor report", template: "latex-ashesi" }));
+  assert.match(created.url, /\/tex\?id=/);
+  assert.ok(created.files.includes("chapters/introduction.tex"));
+  ok(await call("write_latex_file", { document_id: created.id, path: "chapters/methodology.tex", content: "\\chapter{Methodology}\nWe interview teachers." }));
+  const main = ok(await call("read_document", { document_id: created.id }));
+  ok(await call("write_latex_file", { document_id: created.id, path: "main.tex", content: main.content.replace("\\input{chapters/requirements}", "\\input{chapters/requirements}\n\\input{chapters/methodology}") }));
+  const read = ok(await call("read_document", { document_id: created.id, file: "main.tex" }));
+  assert.match(read.content, /\\input\{chapters\/methodology\}/);
+  assert.match(read.content, /\\newcommand\{\\authorname\}\{Ama Mensah\}/, "the owner's name is filled in");
+  const w = await call("write_document", { document_id: created.id, markdown: "x" });
+  assert.match(w.content[0].text, /write_latex_file/);
+  // Compile with a stand-in compiler
+  const real = globalThis.fetch;
+  let sent = null;
+  globalThis.fetch = async (url, init) => { sent = JSON.parse(init.body); return new Response(new Uint8Array([37, 80, 68, 70]), { status: 201, headers: { "Content-Type": "application/pdf" } }); };
+  try {
+    const c = ok(await call("compile_latex", { document_id: created.id }));
+    assert.equal(c.ok, true);
+    assert.ok(sent.resources.some((r) => r.path === "main.tex" && r.main));
+    assert.ok(sent.resources.some((r) => r.path === "ashesi-logo.png" && r.url));
+  } finally { globalThis.fetch = real; }
+  assert.ok(rooms.edits.length >= 3);
+});

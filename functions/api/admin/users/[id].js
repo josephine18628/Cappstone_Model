@@ -1,5 +1,5 @@
 // Admin: one person in full: profile, activity, AI spend by purpose and model, idea chats, projects and documents
-import { json } from "../../../../lib/auth.js";
+import { json, avatarOf } from "../../../../lib/auth.js";
 import { notAdmin } from "../../../../lib/admin.js";
 
 const DAY = 86400000;
@@ -40,7 +40,7 @@ export async function onRequestGet({ env, data, params }) {
   const start = Math.floor(since / DAY);
   const { avatar_style, avatar_seed, ...rest } = user;
   return json({
-    user: { ...rest, interests: parse(user.interests, []), goals: parse(user.goals, []), avatar: avatar_style ? { style: avatar_style, seed: avatar_seed } : null },
+    user: { ...rest, interests: parse(user.interests, []), goals: parse(user.goals, []), avatar: avatarOf(user) },
     counts: { ...counts, sessions: sessions.n, lastLogin: sessions.last },
     ai: {
       byPurpose, byModel,

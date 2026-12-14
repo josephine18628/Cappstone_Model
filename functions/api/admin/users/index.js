@@ -1,5 +1,5 @@
 // Admin: every user, searchable and sortable, with what they've done in Kowari and what their AI use cost
-import { json } from "../../../../lib/auth.js";
+import { json, avatarOf } from "../../../../lib/auth.js";
 import { notAdmin, rangeFrom } from "../../../../lib/admin.js";
 
 const SORTS = { recent: "u.created_at DESC", active: "COALESCE(u.last_seen_at, 0) DESC", cost: "cost DESC", name: "u.name COLLATE NOCASE ASC" };
@@ -26,7 +26,8 @@ export async function onRequestGet({ request, env, data }) {
      ${where} ORDER BY ${sort} LIMIT 51 OFFSET ${page * 50}`,
   ).bind(since, ...(q ? [like] : [])).all();
   return json({
-    users: results.slice(0, 50).map((u) => ({ ...u, avatar: u.avatar_style ? { style: u.avatar_style, seed: u.avatar_seed } : null, avatar_style: undefined, avatar_seed: undefined })),
+        // Everyone has a DiceBear picture: their choice, or the default generated from their id (as in the app)
+    users: results.slice(0, 50).map((u) => ({ ...u, avatar: avatarOf(u), avatar_style: undefined, avatar_seed: undefined })),
     more: results.length > 50,
     page,
   });

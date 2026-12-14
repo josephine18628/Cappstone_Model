@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" data-system="loopo">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>LaTeX | Kowari</title>
+  <link rel="shortcut icon" type="image/svg+xml" href="/assets/images/logos/favicon.svg">
+  <link rel="stylesheet" href="/app/loopo.css?v=ef32897w5g2">
+  <link rel="stylesheet" href="/app/app.css?v=ef32897w5g2">
+</head>
+<body>
+  <div class="app loading" data-page="documents" data-title="LaTeX" data-sidebar="collapsed">
+    <div class="main">
+      <main class="canvas tex-page">
+        <header class="tex-bar">
+          <a class="icon-btn" href="/documents" aria-label="Back to documents" title="Documents"><svg class="i"><use href="#i-left"/></svg></a>
+          <div class="tex-titles">
+            <input class="tex-title" aria-label="Project title" maxlength="200" value="">
+            <span class="tex-status muted small" aria-live="polite">Connecting…</span>
+          </div>
+          <div class="tex-peers" aria-label="People here"></div>
+          <span class="spacer"></span>
+          <div class="range tex-mobile-tabs" role="tablist" aria-label="Panels">
+            <button type="button" role="tab" data-pane="files">Files</button>
+            <button type="button" role="tab" data-pane="code" class="on" aria-selected="true">Code</button>
+            <button type="button" role="tab" data-pane="pdf">PDF</button>
+          </div>
+          <label class="tex-auto" title="Recompile a moment after you stop typing"><input type="checkbox" data-auto checked> Auto</label>
+          <button class="btn btn-primary btn-sm tex-compile" type="button" data-compile title="Compile (Ctrl/⌘ + S)"><svg class="i"><use href="#i-arrow"/></svg><span>Recompile</span></button>
+          <a class="btn btn-ghost btn-sm" data-download href="#" aria-disabled="true"><svg class="i"><use href="#i-download"/></svg><span class="hide-sm">PDF</span></a>
+        </header>
+        <div class="tex-body" data-show="code">
+          <aside class="tex-files" aria-label="Project files"></aside>
+          <section class="tex-code" aria-label="Editor">
+            <div class="tex-filebar"><span class="tex-path"></span><span class="spacer"></span><span class="muted small tex-words"></span></div>
+            <div class="tex-editor"></div>
+          </section>
+          <section class="tex-pdf" aria-label="PDF preview">
+            <div class="tex-pdfbar">
+              <span class="tex-compile-status muted small" aria-live="polite">Not compiled yet</span>
+              <span class="spacer"></span>
+              <button class="icon-btn" type="button" data-zoom="-1" aria-label="Zoom out"><svg class="i"><use href="#i-zoomout"/></svg></button>
+              <span class="small tex-zoom">100%</span>
+              <button class="icon-btn" type="button" data-zoom="1" aria-label="Zoom in"><svg class="i"><use href="#i-zoomin"/></svg></button>
+            </div>
+            <div class="tex-pages"><div class="tex-empty"><b>Your PDF appears here</b><span class="muted">It compiles as you type. Press Ctrl/⌘ + S to compile now.</span></div></div>
+            <div class="tex-log" hidden></div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="/app/shell.js?v=ef32897w5g2"></script>
+  <script type="module" src="/app/tex-page.js?v=ef32897w5g2"></script>
+</body>
+</html>

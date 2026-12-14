@@ -56,7 +56,10 @@
     "/connect.html",
     "/mcp",
     "/oauth/*",
-    "/.well-known/*"
+    "/.well-known/*",
+    "/tex",
+    "/tex.html",
+    "/avatars/*"
   ],
   "exclude": []
 }
