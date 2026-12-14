@@ -279,11 +279,11 @@
         ]),
         el("section", { class: "card" }, [
           el("div", { class: "card-head" }, [el("div", {}, [el("h2", { text: "Apps and tokens" })])]),
-          d.apps.length ? table(["Agent", "Connected with", "Actions"], d.apps.map(function (a) { return [a.name, a.kind === "personal" ? "Personal token" : "OAuth", num(a.calls)]; })) : el("p", { class: "muted small", text: "No agent activity in this period." }),
+          d.apps.length ? table(["Agent", "Connected with", "Actions"], d.apps.map(function (a) { return [agentName(a.name), a.kind === "personal" ? "Personal token" : "OAuth", num(a.calls)]; })) : el("p", { class: "muted small", text: "No agent activity in this period." }),
         ]),
         el("section", { class: "card" }, [
           el("div", { class: "card-head" }, [el("div", {}, [el("h2", { text: "Latest actions" })])]),
-          d.recent.length ? table(["When", "Person", "Agent", "Tool", "Result", "Time"], d.recent.map(function (r) { return [ago(r.created_at), r.name, r.agent || "", r.tool.replace(/_/g, " "), r.ok ? "done" : "failed", r.ms ? r.ms + " ms" : ""]; })) : el("p", { class: "muted small", text: "No agent activity yet." }),
+          d.recent.length ? table(["When", "Person", "Agent", "Tool", "Result", "Time"], d.recent.map(function (r) { return [ago(r.created_at), r.name, r.agent ? agentName(r.agent) : "", r.tool.replace(/_/g, " "), r.ok ? "done" : "failed", r.ms ? r.ms + " ms" : ""]; })) : el("p", { class: "muted small", text: "No agent activity yet." }),
         ]),
       ]);
     },
@@ -368,6 +368,11 @@
       ]);
     },
   };
+
+  // An agent's name with its app's logo
+  function agentName(name) {
+    return el("span", { class: "agent-name" }, [window.KowariAgents ? window.KowariAgents.tile(name, 20) : null, el("span", { text: name })]);
+  }
 
   function personLink(u) {
     return el("button", { type: "button", class: "link-btn", text: u.name || "Unknown", onclick: function () { openPerson(u.id); } });

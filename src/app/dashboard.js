@@ -72,6 +72,35 @@
     });
   }).catch(function () {});
 
+  // Open tasks assigned to me, soonest first; shown once there are any
+  K.api("/api/tasks/mine").then(function (res) {
+    if (!res.tasks.length) return;
+    var card = document.querySelector("[data-my-tasks]");
+    var box = card.querySelector("[data-my-tasks-list]");
+    var STATUS = { todo: "To do", doing: "In progress", review: "In review" };
+    var now = new Date();
+    var start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var overdue = 0;
+    res.tasks.slice(0, 8).forEach(function (t) {
+      var when = "No date";
+      var tone = "";
+      if (t.dueDate) {
+        var p = t.dueDate.split("-").map(Number);
+        var days = Math.round((new Date(p[0], p[1] - 1, p[2]) - start) / 86400000);
+        when = days < 0 ? -days + " day" + (days === -1 ? "" : "s") + " overdue" : days === 0 ? "Due today" : days === 1 ? "Tomorrow" : "in " + days + " days";
+        tone = days < 0 ? "late" : days <= 3 ? "soon" : "";
+      }
+      box.append(K.el("a", { class: "upcoming-row", href: "/project?id=" + encodeURIComponent(t.projectId) + "&task=" + encodeURIComponent(t.id) + "#board" }, [
+        K.el("b", { text: t.title }),
+        K.el("span", { class: "ms-due " + tone, text: when }),
+        K.el("span", { class: "muted", text: STATUS[t.status] + " · " + t.projectTitle }),
+      ]));
+    });
+    res.tasks.forEach(function (t) { if (t.dueDate && t.dueDate < start.toISOString().slice(0, 10)) overdue++; });
+    card.querySelector("[data-my-tasks-note]").textContent = res.tasks.length + " open" + (overdue ? " · " + overdue + " overdue" : "");
+    card.hidden = false;
+  }).catch(function () {});
+
   K.api("/api/ideas").then(function (res) {
     document.querySelector('[data-kpi="ideas"]').textContent = String(res.saved);
     drawTicks(document.querySelector('[data-ticks-for="ideas"]'), Math.min(40, res.saved * 4));

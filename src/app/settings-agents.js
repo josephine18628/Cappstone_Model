@@ -25,13 +25,13 @@
 
   // Ways to connect: apps with OAuth just need the URL; command-line tools use a token
   var GUIDES = [
-    { id: "apps", label: "Claude · ChatGPT", body: function () {
+    { id: "apps", label: "Claude · ChatGPT", logos: ["Claude", "ChatGPT"], body: function () {
       return [
         el("p", { text: "In Claude (Settings → Connectors → Add custom connector) or ChatGPT (Settings → Connectors, developer mode), add Kowari with this URL. You'll be asked to sign in and allow access." }),
         codeBlock(MCP),
       ];
     } },
-    { id: "claude-code", label: "Claude Code", body: function (token) {
+    { id: "claude-code", label: "Claude Code", logos: ["Claude"], body: function (token) {
       return [
         el("p", { text: "Run this in your terminal. Then type /mcp in Claude Code: Kowari asks you to sign in." }),
         codeBlock("claude mcp add --transport http kowari " + MCP),
@@ -39,7 +39,7 @@
         codeBlock("claude mcp add --transport http kowari " + MCP + ' --header "Authorization: Bearer ' + (token || "YOUR_TOKEN") + '"'),
       ];
     } },
-    { id: "cursor", label: "Cursor · VS Code · others", body: function (token) {
+    { id: "cursor", label: "Cursor · VS Code · others", logos: ["Cursor", "VS Code"], body: function (token) {
       return [
         el("p", { text: "Add this to the app's MCP settings (for Cursor, ~/.cursor/mcp.json). Apps that support OAuth can leave out the headers and sign in instead." }),
         codeBlock(JSON.stringify({ mcpServers: { kowari: { url: MCP, headers: { Authorization: "Bearer " + (token || "YOUR_TOKEN") } } } }, null, 2)),
@@ -54,7 +54,7 @@
     var tabs = el("div", { class: "idea-tabs", role: "tablist" });
     var guideBody = el("div", { class: "agent-guide" });
     GUIDES.forEach(function (g) {
-      var b = el("button", { type: "button", role: "tab", "aria-selected": String(g.id === guide), text: g.label });
+      var b = el("button", { type: "button", role: "tab", class: "agent-tab", "aria-selected": String(g.id === guide) }, g.logos.map(function (n) { return window.KowariAgents.tile(n, 16); }).concat([el("span", { text: g.label })]));
       b.addEventListener("click", function () { guide = g.id; tabs.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-selected", String(x === b)); }); guideBody.replaceChildren.apply(guideBody, g.body(freshToken)); });
       tabs.append(b);
     });
@@ -83,7 +83,7 @@
       });
       return b;
     };
-    var row = function (name, meta, action) { return el("li", { class: "agent-row" }, [el("div", {}, [el("b", { text: name }), el("span", { class: "muted small", text: meta })]), action]); };
+    var row = function (name, meta, action) { return el("li", { class: "agent-row" }, [window.KowariAgents.tile(name, 34), el("div", {}, [el("b", { text: name }), el("span", { class: "muted small", text: meta })]), action]); };
 
     root.replaceChildren(
       el("div", { class: "agents-grid" }, [

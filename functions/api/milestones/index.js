@@ -27,8 +27,8 @@ export async function onRequestPost({ request, env, data }) {
   const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM milestones WHERE project_id = ?").bind(access.project.id).first();
   if (n >= MAX_PER_PROJECT) return json({ error: `A project can have up to ${MAX_PER_PROJECT} milestones.` }, 400);
   const now = Date.now();
-  const m = { id: crypto.randomUUID(), project_id: access.project.id, title: fields.title, description: fields.description || "", due_date: fields.due_date || null, status: "todo", assignee_email: fields.assignee_email || null, completed_at: null, updated_at: now };
-  await env.DB.prepare("INSERT INTO milestones (id, project_id, title, description, due_date, status, assignee_email, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'todo', ?, ?, ?, ?)")
-    .bind(m.id, m.project_id, m.title, m.description, m.due_date, m.assignee_email, data.user.id, now, now).run();
+  const m = { id: crypto.randomUUID(), project_id: access.project.id, title: fields.title, description: fields.description || "", due_date: fields.due_date || null, start_date: fields.start_date || null, status: "todo", assignee_email: fields.assignee_email || null, completed_at: null, updated_at: now };
+  await env.DB.prepare("INSERT INTO milestones (id, project_id, title, description, due_date, start_date, status, assignee_email, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'todo', ?, ?, ?, ?)")
+    .bind(m.id, m.project_id, m.title, m.description, m.due_date, m.start_date, m.assignee_email, data.user.id, now, now).run();
   return json({ milestone: shape(m) }, 201);
 }

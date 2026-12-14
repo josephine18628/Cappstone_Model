@@ -37,7 +37,7 @@
       allow.addEventListener("click", function () { decide(true, allow); });
       deny.addEventListener("click", function () { decide(false, deny); });
       root.replaceChildren(
-        el("div", { class: "connect-logos", "aria-hidden": "true" }, [el("span", { class: "connect-app", text: (client.name || "?").charAt(0).toUpperCase() }), el("span", { class: "connect-dots", text: "• • •" }), el("img", { src: "/assets/images/logos/favicon.svg", alt: "" })]),
+        el("div", { class: "connect-logos", "aria-hidden": "true" }, [window.KowariAgents.tile(client.name, 48), el("span", { class: "connect-path" }, [el("i"), el("i"), el("i")]), el("span", { class: "agent-logo agent-kowari" }, [el("img", { src: "/assets/images/logos/favicon.svg", alt: "" })])]),
         el("h1", {}, [el("b", { text: client.name }), " wants to use your Kowari account"]),
         el("p", { class: "muted", text: "Signed in as " + user.name + " (" + user.email + "). It will act as you, with the same access you have." }),
         el("ul", { class: "connect-list" }, CAN.map(function (c) { return el("li", {}, [el("span", { html: K.icon(c[0]) }), el("span", { text: c[1] })]); })),

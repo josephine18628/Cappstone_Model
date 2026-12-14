@@ -6,6 +6,9 @@ Endpoint: `https://kowari.visiostudioworks.com/mcp` (Streamable HTTP; JSON respo
 
 ## Connecting
 
+Connected apps are shown with their official marks (Claude, ChatGPT/OpenAI, Cursor, Windsurf, Gemini, GitHub Copilot, VS Code, Zed, Perplexity, Cline, Goose) on the consent page, in Settings and on the admin dashboard (`src/app/agent-logos.js`; marks from LobeHub Icons, MIT, and Simple Icons, CC0; the VS Code icon is Microsoft's). Other apps get a lettered tile.
+
+
 | Client | How |
 | --- | --- |
 | Claude, ChatGPT (connectors) | Add the URL as a custom connector. The app discovers OAuth, the person signs in and approves on `/connect`. |
@@ -30,6 +33,7 @@ Settings → Agents shows these instructions, creates personal access tokens (sh
 | Research | `search_papers`, `get_paper` (with `read_full_text`: conclusion, future work and limitations from HTML, CORE, PDF or OCR), `search_datasets`, `get_dataset` |
 | Library | `list_library`, `save_paper`, `create_collection` |
 | Projects | `list_projects`, `get_project`, `create_project`, `update_project`, `list_milestones`, `create_milestone`, `update_milestone` |
+| Tasks | `list_tasks`, `my_tasks`, `create_task`, `update_task`, `comment_on_task`, `get_task`, `project_progress` |
 | Diagrams | `list_diagrams`, `get_diagram`, `create_diagram`, `update_diagram` (render errors are returned so the agent can fix the source) |
 | Files, team | `list_files`, `list_team` |
 

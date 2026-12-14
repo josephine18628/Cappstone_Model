@@ -119,3 +119,21 @@ test("the HTTP endpoint needs a valid bearer token and points clients at OAuth d
   const note = await post({ jsonrpc: "2.0", method: "notifications/initialized" }, token);
   assert.equal(note.status, 202);
 });
+
+test("agents plan and move tasks, and their changes are attributed", async () => {
+  const { call, DB } = setup();
+  const p = ok(await call("create_project", { title: "Tutor" }));
+  const t = ok(await call("create_task", { project_id: p.id, title: "Draft consent form", due_date: "2027-01-10", priority: "high", checklist: ["English", "Twi"], assignee_email: "ama@example.com" }));
+  const moved = ok(await call("update_task", { task_id: t.id, status: "doing", checklist: [{ text: "English", done: true }, { text: "Twi", done: false }] }));
+  assert.equal(moved.task.status, "doing");
+  ok(await call("comment_on_task", { task_id: t.id, body: "English version done" }));
+  const list = ok(await call("list_tasks", { project_id: p.id, status: "doing" }));
+  assert.equal(list.tasks[0].checklist[0].done, true);
+  const mine = ok(await call("my_tasks", {}));
+  assert.equal(mine.tasks[0].title, "Draft consent form");
+  const detail = ok(await call("get_task", { task_id: t.id }));
+  assert.ok(detail.history.every((h) => h.by === "Ama Mensah (via Claude)"));
+  const progress = ok(await call("project_progress", { project_id: p.id }));
+  assert.equal(progress.totals.open, 1);
+  assert.equal(DB.raw.prepare("SELECT actor FROM project_activity WHERE kind = 'commented'").get().actor, "Ama Mensah (via Claude)");
+});
