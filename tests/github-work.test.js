@@ -105,7 +105,10 @@ test("security alerts: each kind on its own, never the secret itself, and kinds 
   assert.deepEqual(s.dependabot[0], { number: 1, package: "lodash", ecosystem: "npm", severity: "high", summary: "Prototype pollution", fixedIn: "4.17.21", url: undefined });
   assert.equal(s.secretScanning[0].type, "GitHub Personal Access Token");
   assert.ok(!JSON.stringify(s).includes("ghp_SECRET"));
-  assert.match(s.codeScanning.unavailable, /Code scanning alerts aren't available/);
+  assert.match(s.codeScanning.unavailable, /Code scanning alerts aren't switched on for this repository/);
+  routes[`GET ${R}/dependabot/alerts`] = () => [403, { message: "Dependabot alerts are disabled for this repository." }];
+  const off = await securityAlerts("t", "ama/twi-tutor");
+  assert.match(off.dependabot.unavailable, /aren't switched on.*GitHub says: “Dependabot alerts are disabled for this repository\.”/);
 });
 
 test("administration: repository details, topics and inviting a collaborator", async () => {
