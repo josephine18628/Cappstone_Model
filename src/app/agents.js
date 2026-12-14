@@ -9,6 +9,7 @@
   var MCP = location.origin + "/mcp";
   var data = null;
   var freshToken = null; // shown once, right after it's created
+  var selected = null; // the assistant picked in the card
 
   function ago(ms) {
     if (!ms) return "never";
@@ -225,20 +226,48 @@
   // ---------- the page ----------
   function render() {
     if (!data) return;
-    var cards = el("div", { class: "agent-apps" }, APPS.map(function (app) {
+    // One card: pick the assistant, then its setup button appears
+    var picks = APPS.map(function (app) {
       var c = connectionFor(app);
+      var on = selected === app.id;
+      var b = el("button", { type: "button", role: "radio", "aria-checked": String(on), tabindex: on || (!selected && app === APPS[0]) ? "0" : "-1", class: "agent-pick" + (on ? " on" : ""), "data-app": app.id }, [
+        window.KowariAgents.tile(app.logo, 28), el("span", { text: app.name }), c ? el("i", { class: "agent-pick-dot", title: "Connected" }) : null,
+      ]);
+      b.addEventListener("click", function () { selected = app.id; render(); var n = root.querySelector('.agent-pick[data-app="' + app.id + '"]'); if (n) n.focus(); });
+      return b;
+    });
+    var pickRow = el("div", { class: "agent-picks", role: "radiogroup", "aria-label": "Your assistant" }, picks);
+    pickRow.addEventListener("keydown", function (e) {
+      var step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      var i = Math.max(0, APPS.findIndex(function (a) { return a.id === selected; }));
+      selected = APPS[(i + step + APPS.length) % APPS.length].id;
+      render();
+      root.querySelector('.agent-pick[data-app="' + selected + '"]').focus();
+    });
+    var chosen = APPS.filter(function (a) { return a.id === selected; })[0];
+    var detail;
+    if (!chosen) {
+      detail = el("p", { class: "muted small agent-pick-hint", text: "Pick the assistant you use to see how to connect it." });
+    } else {
+      var c = connectionFor(chosen);
       var live = c && c.lastUsedAt && Date.now() - c.lastUsedAt < 10 * 60000;
-      var setup = el("button", { type: "button", class: "btn btn-sm " + (c ? "btn-ghost" : "btn-primary"), text: c ? "Set up again" : "How do I set this up?" });
-      setup.addEventListener("click", function (e) { e.stopPropagation(); openGuide(app); });
-      var card = el("article", { class: "agent-app" + (c ? " connected" : "") }, [
-        el("div", { class: "agent-app-top" }, [window.KowariAgents.tile(app.logo, 40), c ? el("span", { class: "agent-state" + (live ? " live" : "") }, [el("i"), live ? "Active now" : "Connected"]) : null]),
-        el("b", { text: app.name }),
-        el("span", { class: "muted small", text: c ? "Last used " + ago(c.lastUsedAt) : app.how + " · " + app.time }),
+      var setup = el("button", { type: "button", class: "btn btn-primary", html: K.icon("plug") + (c ? "Set it up again" : "How do I set this up?") });
+      setup.addEventListener("click", function () { openGuide(chosen); });
+      detail = el("div", { class: "agent-detail" }, [
+        window.KowariAgents.tile(chosen.logo, 44),
+        el("div", { class: "agent-detail-text" }, [
+          el("b", {}, [chosen.name, c ? el("span", { class: "agent-state" + (live ? " live" : "") }, [el("i"), live ? "Active now" : "Connected"]) : null]),
+          el("span", { class: "muted small", text: c ? "Last used " + ago(c.lastUsedAt) + " · " + chosen.steps.length + " steps if you need to redo it" : chosen.how + " · " + chosen.time + " · " + chosen.steps.length + " steps" }),
+        ]),
         setup,
       ]);
-      card.addEventListener("click", function () { openGuide(app); });
-      return card;
-    }));
+    }
+    var cards = el("section", { class: "card agent-connect" }, [
+      el("div", { class: "card-head" }, [el("div", {}, [el("h2", { text: "Connect an assistant" }), el("p", { text: "Choose yours, then follow the guide. We'll tell you when it's connected." })])]),
+      pickRow, detail,
+    ]);
 
     var nameInput = el("input", { type: "text", placeholder: "What it's for, e.g. Claude Code on my laptop", maxlength: "60", "aria-label": "Token name" });
     var make = el("button", { type: "submit", class: "btn btn-primary btn-sm", text: "Create token" });
@@ -260,7 +289,7 @@
     var row = function (name, meta, action) { return el("li", { class: "agent-row" }, [window.KowariAgents.tile(name, 34), el("div", {}, [el("b", { text: name }), el("span", { class: "muted small", text: meta })]), action]); };
 
     root.replaceChildren(
-      el("section", { class: "agent-choose" }, [el("h2", { class: "section-title", text: "Choose your assistant" }), cards]),
+      cards,
       el("div", { class: "agents-grid" }, [
         el("section", { class: "card" }, [
           el("div", { class: "card-head" }, [el("div", {}, [el("h2", { text: "Connected apps" }), el("p", { text: "Apps that signed in with your Kowari account." })])]),
@@ -296,7 +325,7 @@
       // /agents?setup=claude opens that guide straight away
       var want = new URLSearchParams(location.search).get("setup");
       var app = APPS.filter(function (a) { return a.id === want; })[0];
-      if (app) openGuide(app);
+      if (app) { selected = app.id; render(); openGuide(app); }
     });
   });
 })();

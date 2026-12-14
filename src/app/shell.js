@@ -185,11 +185,10 @@
       '<span class="spacer"></span>' +
       '<button class="cmdk-btn" type="button" aria-label="Open the command palette" title="Search everything">' + icon("search") + '<span>Jump to…</span><kbd>' + (navigator.platform.indexOf("Mac") > -1 ? "⌘K" : "Ctrl K") + '</kbd></button>' +
       '<form class="search" action="/research" role="search">' + icon("search") + '<input type="search" name="q" placeholder="Search papers" aria-label="Search papers"></form>' +
-      '<button class="icon-btn theme-btn" type="button" data-theme-toggle aria-label="Switch to dark mode" title="Dark mode">' + icon("moon") + "</button>" +
       '<div class="user-menu"><button class="avatar" type="button" aria-haspopup="true" aria-expanded="false" data-user="initials">··</button>' +
       '<div class="dropdown" role="menu"><div class="who"><b data-user="name">&nbsp;</b><span data-user="email">&nbsp;</span></div>' +
       '<a class="menu-link" role="menuitem" href="/settings">' + icon("gear") + "Settings</a>" +
-      '<div class="menu-theme" role="group" aria-label="Theme" data-theme-options data-compact></div>' +
+      '<p class="menu-label">Theme</p><div class="menu-theme" role="radiogroup" aria-label="Theme" data-theme-options data-compact></div>' +
       '<button type="button" role="menuitem" data-logout>' + icon("logout") + "Log out</button></div></div>";
     header.querySelector(".crumbs b").textContent = crumb;
     return header;
