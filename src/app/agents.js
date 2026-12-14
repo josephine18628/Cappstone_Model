@@ -230,14 +230,31 @@
     });
   }
 
+  // When this app was first connected (its earliest connection or token), or null
+  function firstConnected(app) {
+    if (!data || !app.match) return null;
+    var times = data.apps.concat(data.tokens).filter(function (c) { return app.match.test(c.name); }).map(function (c) { return c.connectedAt || c.createdAt || 0; });
+    return times.length ? Math.min.apply(null, times) : null;
+  }
+  // Connected assistants first, in the order they were connected; then the rest in the usual order
+  function orderedApps() {
+    return APPS.map(function (app, i) { return { app: app, at: firstConnected(app), i: i }; })
+      .sort(function (a, b) {
+        if ((a.at === null) !== (b.at === null)) return a.at === null ? 1 : -1;
+        return a.at !== null ? a.at - b.at || a.i - b.i : a.i - b.i;
+      })
+      .map(function (x) { return x.app; });
+  }
+
   // ---------- the page ----------
   function render() {
     if (!data) return;
     // One card: pick the assistant, then its setup button appears
-    var picks = APPS.map(function (app) {
+    var order = orderedApps();
+    var picks = order.map(function (app) {
       var c = connectionFor(app);
       var on = selected === app.id;
-      var b = el("button", { type: "button", role: "radio", "aria-checked": String(on), tabindex: on || (!selected && app === APPS[0]) ? "0" : "-1", class: "agent-pick" + (on ? " on" : ""), "data-app": app.id }, [
+      var b = el("button", { type: "button", role: "radio", "aria-checked": String(on), tabindex: on || (!selected && app === order[0]) ? "0" : "-1", class: "agent-pick" + (on ? " on" : ""), "data-app": app.id }, [
         window.KowariAgents.tile(app.logo, 28), el("span", { text: app.name }), c ? el("i", { class: "agent-pick-dot", title: "Connected" }) : null,
       ]);
       b.addEventListener("click", function () { selected = app.id; render(); var n = root.querySelector('.agent-pick[data-app="' + app.id + '"]'); if (n) n.focus(); });
@@ -248,8 +265,8 @@
       var step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
       if (!step) return;
       e.preventDefault();
-      var i = Math.max(0, APPS.findIndex(function (a) { return a.id === selected; }));
-      selected = APPS[(i + step + APPS.length) % APPS.length].id;
+      var i = Math.max(0, order.findIndex(function (a) { return a.id === selected; }));
+      selected = order[(i + step + order.length) % order.length].id;
       render();
       root.querySelector('.agent-pick[data-app="' + selected + '"]').focus();
     });
